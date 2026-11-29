@@ -6,9 +6,9 @@
 アルバイト先の店舗で実際に運用することを前提に、社員・スタッフへのヒアリングをもとに開発しています。
 
 <p>
-  <img src="images/staff_shifts.png" width="200" alt="確定シフト（スタッフ）">
-  <img src="images/staff_shift_request.png" width="200" alt="シフト希望提出（スタッフ）">
-  <img src="images/admin_shifts.png" width="200" alt="シフト編集（管理者）">
+  <img src="images/screenshots/staff_shifts.png" width="200" alt="確定シフト（スタッフ）">
+  <img src="images/screenshots/staff_shift_request.png" width="200" alt="シフト希望提出（スタッフ）">
+  <img src="images/screenshots/admin_shifts.png" width="200" alt="シフト編集（管理者）">
 </p>
 
 ---
@@ -51,8 +51,8 @@ IDとパスワードでログインします。
     <th>新規登録申請</th>
   </tr>
   <tr>
-    <td><img src="images/login.png" width="240" alt="ログイン画面"></td>
-    <td><img src="images/register.png" width="240" alt="新規登録申請画面"></td>
+    <td><img src="images/screenshots/login.png" width="240" alt="ログイン画面"></td>
+    <td><img src="images/screenshots/register.png" width="240" alt="新規登録申請画面"></td>
   </tr>
 </table>
 
@@ -68,9 +68,9 @@ IDとパスワードでログインします。
     <th>シフト希望の提出</th>
   </tr>
   <tr>
-    <td><img src="images/staff_shifts.png" width="240" alt="確定シフト画面"></td>
-    <td><img src="images/staff_shift_detail.png" width="240" alt="シフト詳細"></td>
-    <td><img src="images/staff_shift_request.png" width="240" alt="シフト希望提出画面"></td>
+    <td><img src="images/screenshots/staff_shifts.png" width="240" alt="確定シフト画面"></td>
+    <td><img src="images/screenshots/staff_shift_detail.png" width="240" alt="シフト詳細"></td>
+    <td><img src="images/screenshots/staff_shift_request.png" width="240" alt="シフト希望提出画面"></td>
   </tr>
 </table>
 
@@ -88,8 +88,8 @@ IDとパスワードでログインします。
     <th>日ごとの編集</th>
   </tr>
   <tr>
-    <td><img src="images/admin_shifts.png" width="240" alt="シフト編集画面"></td>
-    <td><img src="images/admin_shift_edit.png" width="240" alt="日ごとのシフト編集"></td>
+    <td><img src="images/screenshots/admin_shifts.png" width="240" alt="シフト編集画面"></td>
+    <td><img src="images/screenshots/admin_shift_edit.png" width="240" alt="日ごとのシフト編集"></td>
   </tr>
 </table>
 
@@ -98,7 +98,7 @@ IDとパスワードでログインします。
 期間名・開始日・終了日を入力すると、期間内の日付が並びます。タップで営業日 / 休業日を切り替えられます（初期状態では日曜・水曜が休業日）。
 ここで設定した期間について、スタッフがシフト希望を提出できるようになります。
 
-<img src="images/admin_period.png" width="240" alt="シフト期間の設定画面">
+<img src="images/screenshots/admin_period.png" width="240" alt="シフト期間の設定画面">
 
 #### スタッフ管理・登録申請
 
@@ -111,9 +111,9 @@ IDとパスワードでログインします。
     <th>登録申請</th>
   </tr>
   <tr>
-    <td><img src="images/admin_others.png" width="240" alt="その他メニュー"></td>
-    <td><img src="images/admin_users.png" width="240" alt="スタッフ管理画面"></td>
-    <td><img src="images/admin_user_requests.png" width="240" alt="登録申請画面"></td>
+    <td><img src="images/screenshots/admin_others.png" width="240" alt="その他メニュー"></td>
+    <td><img src="images/screenshots/admin_users.png" width="240" alt="スタッフ管理画面"></td>
+    <td><img src="images/screenshots/admin_user_requests.png" width="240" alt="登録申請画面"></td>
   </tr>
 </table>
 
