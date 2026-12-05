@@ -11,7 +11,7 @@ export class ShiftManagementStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: ShiftManagementStackProps) {
     super(scope, id, props);
 
-    const { adminCidr } = props.settings;
+    const { adminCidrs } = props.settings;
 
     // SSHは管理者IPとLightsailコンソールのブラウザSSHだけに許可する。
     // adminCidr未指定ならブラウザSSHのみになる
@@ -19,7 +19,7 @@ export class ShiftManagementStack extends cdk.Stack {
       protocol: 'tcp',
       fromPort: 22,
       toPort: 22,
-      cidrs: adminCidr ? [adminCidr] : [],
+      cidrs: adminCidrs,
       ipv6Cidrs: [],
       cidrListAliases: ['lightsail-connect'],
     };

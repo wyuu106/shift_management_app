@@ -3,12 +3,12 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { config, readRuntimeSettings } from '../lib/config';
 import { ShiftManagementStack } from '../lib/shift-management-stack';
 
-function synth(adminCidr?: string): Template {
+function synth(...adminCidrs: string[]): Template {
   const app = new cdk.App();
   const stack = new ShiftManagementStack(app, 'TestStack', {
     env: { account: '123456789012', region: config.region },
     synthesizer: new cdk.LegacyStackSynthesizer(),
-    settings: { adminCidr },
+    settings: { adminCidrs },
   });
   return Template.fromStack(stack);
 }
@@ -93,4 +93,12 @@ test('アラームはインスタンスの作成後に作る', () => {
 
 test('不正な管理者IPは拒否する', () => {
   expect(() => readRuntimeSettings(() => '203.0.113.10')).toThrow();
+  expect(() => readRuntimeSettings(() => '203.0.113.10/32,198.51.100.20')).toThrow();
+});
+
+test('管理者IPはカンマ区切りで複数指定できる', () => {
+  const { adminCidrs } = readRuntimeSettings(() => '203.0.113.10/32, 198.51.100.20/32');
+  const ssh = portsOf(synth(...adminCidrs)).find((port) => port.FromPort === 22);
+
+  expect(ssh).toMatchObject({ Cidrs: ['203.0.113.10/32', '198.51.100.20/32'] });
 });
