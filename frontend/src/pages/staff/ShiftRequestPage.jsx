@@ -31,6 +31,7 @@ function ShiftRequestPage() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [version, setVersion] = useState(0);
   const [conflict, setConflict] = useState(false);
+  const [openRemarks, setOpenRemarks] = useState(new Set());
 
   useUnsavedChanges(hasUnsavedChanges);
 
@@ -60,6 +61,14 @@ function ShiftRequestPage() {
             dateKey(item.shift_date),
             { selected: true, remark: item.remark || "" },
           ]),
+        ),
+      );
+      // 登録済みの備考は見落とさないよう最初から開いておく
+      setOpenRemarks(
+        new Set(
+          requestRes.data.shift_dates
+            .filter((item) => item.remark)
+            .map((item) => dateKey(item.shift_date)),
         ),
       );
       setStatus("ready");
@@ -97,6 +106,15 @@ function ShiftRequestPage() {
       ...current,
       [key]: { selected: false, remark: "", ...current[key], ...changes },
     }));
+  };
+
+  const toggleRemark = (key) => {
+    setOpenRemarks((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   };
 
   const submit = async () => {
@@ -163,24 +181,37 @@ function ShiftRequestPage() {
             <div className="request-list">
               {businessDates.map((key) => {
                 const selected = Boolean(requests[key]?.selected);
+                const remarkOpen = selected && openRemarks.has(key);
                 return (
                   <article
                     className={`request-day card ${selected ? "request-day--selected" : ""}`}
                     key={key}
                   >
-                    <button
-                      className="request-day__toggle"
-                      onClick={() => update(key, { selected: !selected })}
-                      aria-pressed={selected}
-                    >
-                      <span className="request-day__check">
-                        {selected ? "✓" : ""}
-                      </span>
-                      <span>
-                        <strong>{formatDate(key)}</strong>
-                      </span>
-                    </button>
-                    {selected && (
+                    <div className="request-day__row">
+                      <button
+                        className="request-day__toggle"
+                        onClick={() => update(key, { selected: !selected })}
+                        aria-pressed={selected}
+                      >
+                        <span className="request-day__check">
+                          {selected ? "✓" : ""}
+                        </span>
+                        <span>
+                          <strong>{formatDate(key)}</strong>
+                        </span>
+                      </button>
+                      {selected && (
+                        <button
+                          className={`request-day__remark-toggle ${remarkOpen ? "request-day__remark-toggle--open" : ""}`}
+                          onClick={() => toggleRemark(key)}
+                          aria-expanded={remarkOpen}
+                          aria-label={`${formatDate(key)}の備考を${remarkOpen ? "閉じる" : "開く"}`}
+                        >
+                          &gt;
+                        </button>
+                      )}
+                    </div>
+                    {remarkOpen && (
                       <input
                         className="input"
                         value={requests[key]?.remark || ""}
