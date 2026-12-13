@@ -4,6 +4,7 @@
 #   2. 置き換え・削除が含まれていれば変更セットを消して中止する
 #   3. 変更内容を表示し、yesと入力したときだけ実行する
 # 使い方: bash scripts/safe-deploy.sh <管理者IP>/32
+#   複数のときはカンマ区切り: bash scripts/safe-deploy.sh <IP1>/32,<IP2>/32
 set -euo pipefail
 
 PROFILE=yumeri

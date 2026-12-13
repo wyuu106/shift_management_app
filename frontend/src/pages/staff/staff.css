@@ -41,8 +41,30 @@
   border-color: #b8c5f4;
   box-shadow: 0 8px 24px rgba(69, 104, 220, 0.09);
 }
+.request-day__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.request-day__remark-toggle {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  background: transparent;
+  color: #8a93a6;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.request-day__remark-toggle--open {
+  transform: rotate(90deg);
+}
 .request-day__toggle {
   display: flex;
+  flex: 1;
   width: 100%;
   align-items: center;
   gap: 12px;
@@ -80,7 +102,8 @@
   margin-top: 10px;
   margin-left: 42px;
   width: calc(100% - 42px);
-  font-size: 0.78rem;
+  /* iOS Safariは16px未満の入力欄にフォーカスすると自動ズームする */
+  font-size: 16px;
 }
 .sticky-action {
   position: fixed;
