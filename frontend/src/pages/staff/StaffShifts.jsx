@@ -64,13 +64,14 @@ function StaffShifts() {
   }, [load]);
 
   return (
-    <div className="page">
-      <PageHeader
-        title="確定シフト"
-      />
-      {status !== "ready" && (
-        <PeriodSelector periods={periods} period={period} disabled={status === "loading"} />
-      )}
+    <div className="page page--ink">
+      <PageHeader ink title="確定シフト">
+        <PeriodSelector
+          periods={periods}
+          period={period}
+          disabled={status === "loading"}
+        />
+      </PageHeader>
       {status === "loading" && <Loading label="シフトを読み込んでいます" />}
       {status === "empty" && (
         <Empty
@@ -83,7 +84,6 @@ function StaffShifts() {
       {status === "ready" && (
         <>
           <Calender
-            periodControl={<PeriodSelector periods={periods} period={period} />}
             period={period}
             shifts={shifts}
             onDateSelect={setOpenDate}

@@ -1,3 +1,4 @@
+import BrushCheck from "./BrushCheck";
 import Modal from "./Modal";
 
 export function Loading({ label = "読み込んでいます" }) {
@@ -44,27 +45,23 @@ export function Notice({ type = "success", children }) {
   );
 }
 
-export function SuccessPopup({ message, onClose }) {
+export function SuccessPopup({ message, detail, onClose }) {
   if (!message) return null;
 
   return (
     <Modal onClose={onClose} label="処理完了">
-      <div
-        className="success-popup-layer"
-      >
+      <div className="success-popup-layer">
         <div className="success-popup">
-          <span className="success-popup__check" aria-hidden="true">
-            ✓
-          </span>
-
-          <div className="success-popup__content">
-            <strong>完了しました</strong>
-            <p>{message}</p>
+          <div className="success-popup__plate">
+            <BrushCheck size={96} />
           </div>
+
+          <h2>{message}</h2>
+          {detail && <p>{detail}</p>}
 
           <button
             type="button"
-            className="button button--success success-popup__button"
+            className="button success-popup__button"
             onClick={onClose}
             autoFocus
           >

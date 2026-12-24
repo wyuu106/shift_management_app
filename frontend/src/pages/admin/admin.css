@@ -1,19 +1,3 @@
-.admin-shift-calendar {
-  padding-bottom: 36px;
-}
-.admin-shift-calendar .shift-calendar {
-  max-width: none;
-  padding: 0 0 82px;
-}
-.admin-shift-save-action {
-  position: fixed;
-  z-index: 40;
-  right: max(22px, calc((100vw - 920px) / 2 + 22px));
-  bottom: 98px;
-}
-.admin-shift-save-action .button {
-  box-shadow: 0 10px 35px rgba(30, 41, 64, 0.2);
-}
 .avatar {
   display: grid;
   width: 36px;
@@ -22,51 +6,79 @@
   place-items: center;
   border-radius: 50%;
   background: var(--primary-soft);
-  color: var(--primary-dark);
+  color: var(--ink);
   font-size: 0.8rem;
   font-weight: 850;
 }
 .period-form {
-  max-width: 720px;
-  margin: 0 auto;
+  padding: 18px 16px;
 }
-.period-form .grid-2 {
-  grid-template-columns: minmax(0, 1fr);
+.period-form .input {
+  min-height: 50px;
+  font-size: 16px;
+  font-weight: 700;
 }
-.period-form .grid-2 > .field,
+.period-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+.period-range .field,
 .period-form input[type="date"] {
   width: 100%;
   min-width: 0;
 }
 .period-form input[type="date"] {
   max-width: 100%;
+  /* 375pxの横並びでも日付が切れないように詰める */
+  padding-inline: 8px;
   -webkit-appearance: none;
   appearance: none;
 }
+.period-range__separator {
+  line-height: 50px;
+  text-align: center;
+}
 .business-date-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  margin: 7px 0 10px;
+  margin-top: 10px;
 }
-.business-date-head small {
+.business-date-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+.business-date-head span {
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
+}
+.business-date-head strong {
+  color: var(--ink);
+  font-size: 1.375rem;
+  font-weight: 900;
+}
+.business-date-hint {
+  margin: 2px 0 10px;
+  color: var(--muted);
+  font-size: 0.81rem;
 }
 .business-date-calendars {
   display: grid;
   gap: 14px;
 }
 .business-date-calendar {
-  overflow: hidden;
+  padding: 10px 6px 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: white;
 }
-.business-date-calendar h2 {
+.business-date-calendar h3 {
   margin: 0;
-  padding: 12px 14px;
-  font-size: 0.9rem;
+  padding: 0 8px 8px;
+  font-size: 0.94rem;
 }
 .business-date-weekdays,
 .business-date-grid {
@@ -74,54 +86,53 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .business-date-weekdays {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: #fafbfc;
+  margin-bottom: 4px;
 }
 .business-date-weekdays span {
-  padding: 6px 0;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-align: center;
 }
-.business-date-grid {
-  gap: 6px;
-  padding: 6px;
+.business-date-weekdays span:nth-child(6) {
+  color: var(--saturday);
 }
-.business-date-grid__empty {
-  min-height: 74px;
-  border-radius: 10px;
-  background: #fafafa;
+.business-date-weekdays span:nth-child(7) {
+  color: var(--danger);
+}
+.business-date-grid {
+  row-gap: 6px;
 }
 .business-date-grid button {
-  display: grid;
-  min-height: 74px;
-  place-items: center;
-  align-content: center;
-  gap: 1px;
-  padding: 4px;
-  border: 1px solid #e2e5eb;
-  border-radius: 10px;
-  background: #f5f6f8;
-  color: #7e8592;
+  display: flex;
+  min-width: 0;
+  min-height: 62px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted-soft);
   cursor: pointer;
 }
-.business-date-grid button.active {
-  border-color: #aebdf3;
-  background: var(--primary-soft);
-  color: var(--primary-dark);
-}
 .business-date-grid strong {
-  font-size: 0.84rem;
-}
-.business-date-grid small {
-  font-size: 0.6rem;
+  display: grid;
+  width: min(calc(100% - 4px), 42px);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--shade);
+  font-size: 1.125rem;
 }
 .business-date-grid span {
-  margin-top: 2px;
-  font-size: 0.55rem;
-  font-weight: 800;
+  font-size: 0.75rem;
+  line-height: 16px;
+}
+.business-date-grid button.active {
+  color: var(--ink);
+}
+.business-date-grid button.active strong {
+  background: var(--accent);
 }
 .user-list {
   overflow: hidden;
@@ -173,9 +184,6 @@
   gap: 7px;
 }
 @media (max-width: 640px) {
-  .admin-shift-save-action {
-    right: 12px;
-  }
   .approval-card {
     flex-wrap: wrap;
   }
@@ -188,15 +196,16 @@
   }
 }
 @media (max-width: 390px) {
-  .business-date-grid {
-    gap: 3px;
-  }
-  .business-date-grid button {
-    min-height: 65px;
-    border-radius: 8px;
-  }
   .user-row {
     gap: 8px;
     padding-inline: 10px;
+  }
+}
+@media (max-width: 374px) {
+  .period-range {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .period-range__separator {
+    display: none;
   }
 }

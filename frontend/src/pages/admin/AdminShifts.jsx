@@ -18,6 +18,8 @@ import PeriodSelector from "../../components/PeriodSelector";
 import ConflictReload from "../../components/ConflictReload";
 import "./admin.css";
 
+const IMPORTED_MESSAGE = "スタッフの希望をシフト案に反映しました";
+
 function AdminShifts() {
   const loadRequest = useRef(0);
   const [searchParams] = useSearchParams();
@@ -164,7 +166,7 @@ function AdminShifts() {
       });
       return next;
     });
-    setMessage("スタッフの希望をシフト案に反映しました");
+    setMessage(IMPORTED_MESSAGE);
   };
 
   const save = async () => {
@@ -199,27 +201,36 @@ function AdminShifts() {
   };
 
   return (
-    <div className="page">
+    <div className="page page--ink">
       <fieldset className="edit-controls" disabled={saving}>
         <PageHeader
+          ink
           title="シフト編集"
           action={
             <button
-              className="button button--secondary"
+              className="button"
               onClick={importRequests}
               disabled={status !== "ready"}
             >
               希望を反映
             </button>
           }
-        />
+        >
+          <PeriodSelector
+            periods={periods}
+            period={period}
+            disabled={saving || status === "loading"}
+          />
+        </PageHeader>
         <SuccessPopup
           message={message}
+          detail={
+            message === IMPORTED_MESSAGE
+              ? "「シフトを登録」を押すと確定します"
+              : undefined
+          }
           onClose={() => setMessage("")}
         />
-        {status !== "ready" && (
-          <PeriodSelector periods={periods} period={period} disabled={saving || status === "loading"} />
-        )}
         {error && status === "ready" && <Notice type="error">{error}</Notice>}
         {conflict && <ConflictReload onReload={load} />}
         {status === "loading" && <Loading label="シフト情報を読み込んでいます" />}
@@ -233,16 +244,13 @@ function AdminShifts() {
         {status === "error" && <ErrorMessage message={error} onRetry={load} />}
         {status === "ready" && (
           <>
-            <div className="admin-shift-calendar">
-              <Calender
-                periodControl={<PeriodSelector periods={periods} period={period} disabled={saving} />}
-                period={period}
-                shifts={calendarShifts}
-                onDateSelect={openSheet}
-                selectedDate={openDate}
-                dateActionLabel="シフトを編集"
-              />
-            </div>
+            <Calender
+              period={period}
+              shifts={calendarShifts}
+              onDateSelect={openSheet}
+              selectedDate={openDate}
+              dateActionLabel="シフトを編集"
+            />
             <ShiftEditSheet
               date={openDate}
               users={sheetUsers}
@@ -254,8 +262,12 @@ function AdminShifts() {
               }
               onClose={() => setOpenDate("")}
             />
-            <div className="admin-shift-save-action">
-              <button className="button" onClick={save} disabled={saving}>
+            <div className="action-bar">
+              <button
+                className="button button--block"
+                onClick={save}
+                disabled={saving}
+              >
                 {saving ? "保存中…" : "シフトを登録"}
               </button>
             </div>

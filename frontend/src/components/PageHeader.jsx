@@ -1,6 +1,13 @@
-function PageHeader({ eyebrow, title, description, action }) {
+function PageHeader({
+  eyebrow,
+  title,
+  description,
+  action,
+  ink = false,
+  children,
+}) {
   return (
-    <header className="page-header">
+    <header className={`page-header ${ink ? "page-header--ink" : ""}`}>
       <div>
         {eyebrow && <p className="page-header__eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
@@ -9,6 +16,7 @@ function PageHeader({ eyebrow, title, description, action }) {
         )}
       </div>
       {action && <div className="page-header__action">{action}</div>}
+      {children}
     </header>
   );
 }
