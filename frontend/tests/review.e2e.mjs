@@ -109,6 +109,7 @@ test("スタッフ：競合時に編集内容を保持、期間切り替えキ�
   }) });
   await page.goto(`${baseURL}/staff/shift/requests`);
   const selector = page.getByRole("combobox", { name: "シフト期間を選択" });
+  await page.getByRole("button", { name: /の備考を開く/ }).click();
   await page.getByPlaceholder("備考（時間帯など・任意）").fill("失いたくない内容");
   assert.equal(await selector.inputValue(), "2");
   await page.getByRole("button", { name: "希望を登録", exact: true }).click();
@@ -121,7 +122,7 @@ test("スタッフ：競合時に編集内容を保持、期間切り替えキ�
   page.once("dialog", (dialog) => dialog.accept());
   await selector.selectOption("1");
   await page.waitForURL("**/staff/shift/requests?period_id=1");
-  await page.getByRole("button", { name: /11月1日/ }).waitFor();
+  await page.getByRole("button", { name: /11月1日（日）$/ }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.screenshot({ path: "/private/tmp/shift-review-mobile.png", animations: "disabled" });
 });
@@ -139,6 +140,7 @@ test("スタッフ：保存中の入力を無効化し、次の保存には新�
     await route.fulfill({ json: { message: "登録完了", version: versions.length } });
   }});
   await page.goto(`${baseURL}/staff/shift/requests`);
+  await page.getByRole("button", { name: /の備考を開く/ }).click();
   const input = page.getByPlaceholder("備考（時間帯など・任意）");
   await input.fill("希望");
   await page.getByRole("button", { name: "希望を登録", exact: true }).click();
