@@ -103,6 +103,8 @@
 
 .member-row__toggle > span:last-child {
   display: flex;
+  min-width: 0;
+  flex: 1;
   align-items: center;
   gap: 7px;
 }
@@ -116,8 +118,25 @@
   font-weight: 750;
 }
 
+.member-row__toggle strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.member-row__toggle small,
+.member-row__count {
+  flex: 0 0 auto;
+}
+
+.member-row__count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .member-row__check {
   display: grid;
+  flex: 0 0 auto;
   width: 25px;
   height: 25px;
   place-items: center;

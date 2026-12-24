@@ -21,7 +21,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-async function setup(t, role, { onSave, mobile = false } = {}) {
+async function setup(t, role, { onSave, mobile = false, users, shifts } = {}) {
   const context = await browser.newContext({ viewport: mobile
     ? { width: 320, height: 760 } : { width: 1280, height: 900 } });
   t.after(() => context.close());
@@ -50,8 +50,8 @@ async function setup(t, role, { onSave, mobile = false } = {}) {
           return reply({ detail: [{ msg: "入力値が不正です", loc: ["query", "period_id"] }] }, 422);
         }
         return reply(period);
-      case "/users": return reply([{ id: "staff", name: "テストスタッフ", role: "staff" }]);
-      case "/shifts": return reply(period.business_dates.map((day) => ({
+      case "/users": return reply(users || [{ id: "staff", name: "テストスタッフ", role: "staff" }]);
+      case "/shifts": return reply(shifts || period.business_dates.map((day) => ({
         shift_date: day, members: [{ user_id: "staff", user_name: "テストスタッフ", remark: "" }],
       })));
       case "/shift/requests": return reply([]);
@@ -101,6 +101,40 @@ test("管理者：保存中は編集不可、成功モーダルでTabが背後�
   await page.getByRole("button", { name: "戻る", exact: true }).click();
   await page.getByRole("link", { name: "その他" }).click();
   await page.getByRole("heading", { name: "その他", exact: true }).waitFor();
+});
+
+test("管理者：出勤回数を表示し、日付を開いた時点の多い順で並べる", async (t) => {
+  const page = await setup(t, "admin", {
+    mobile: true,
+    users: [
+      { id: "a", name: "とても長い名前のテストスタッフさん", role: "staff" },
+      { id: "b", name: "佐藤", role: "staff" },
+    ],
+    shifts: [{ shift_date: "2026-11-01", members: [{ user_id: "b", user_name: "佐藤", remark: "" }] }],
+  });
+  const rows = page.locator(".member-row__toggle");
+  const assertRows = async (expected) => {
+    const actual = await rows.evaluateAll((elements) => elements.map((element) => [
+      element.querySelector("strong").textContent,
+      element.querySelector(".member-row__count").textContent,
+    ]));
+    assert.deepEqual(actual, expected);
+  };
+  const longName = "とても長い名前のテストスタッフさん";
+  await page.goto(`${baseURL}/admin/shifts`);
+  await page.getByRole("button", { name: "11月1日のシフトを編集" }).click();
+  await assertRows([["佐藤", "1回"], [longName, "0回"]]);
+  await rows.nth(1).click();
+  await assertRows([["佐藤", "1回"], [longName, "1回"]]);
+  await page.screenshot({ path: "/private/tmp/shift-count-mobile.png", animations: "disabled" });
+  assert.equal(await page.locator(".shift-sheet__body").evaluate(
+    (element) => element.scrollWidth <= element.clientWidth,
+  ), true);
+  await rows.nth(0).click();
+  await assertRows([["佐藤", "0回"], [longName, "1回"]]);
+  await page.getByRole("button", { name: "この日の編集を完了" }).click();
+  await page.getByRole("button", { name: "11月2日のシフトを編集" }).click();
+  await assertRows([[longName, "1回"], ["佐藤", "0回"]]);
 });
 
 test("スタッフ：競合時に編集内容を保持、期間切り替えキャンセルも保持", async (t) => {

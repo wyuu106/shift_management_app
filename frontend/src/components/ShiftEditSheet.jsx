@@ -6,6 +6,7 @@ import "./shiftEditSheet.css";
 function ShiftEditSheet({
   date,
   users,
+  shiftCounts,
   values = {},
   requestedMembers = [],
   onUpdateMember,
@@ -84,6 +85,9 @@ function ShiftEditSheet({
                       <span>
                         <strong>{user.name}</strong>
                         {requested && <small>希望あり</small>}
+                        <span className="member-row__count">
+                          {shiftCounts.get(userId) || 0}回
+                        </span>
                       </span>
                     </button>
 
