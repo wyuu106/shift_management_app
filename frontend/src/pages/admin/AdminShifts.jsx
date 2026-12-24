@@ -28,6 +28,7 @@ function AdminShifts() {
   const [days, setDays] = useState({});
   const [requests, setRequests] = useState([]);
   const [openDate, setOpenDate] = useState("");
+  const [sheetUsers, setSheetUsers] = useState([]);
   const [status, setStatus] = useState("loading");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -111,6 +112,23 @@ function AdminShifts() {
       return { shift_date: key, members };
     });
   }, [days, period, users]);
+  const shiftCounts = useMemo(() => {
+    const counts = new Map();
+    calendarShifts.forEach((day) => {
+      day.members.forEach(({ user_id: userId }) => {
+        counts.set(userId, (counts.get(userId) || 0) + 1);
+      });
+    });
+    return counts;
+  }, [calendarShifts]);
+
+  const openSheet = (date) => {
+    const countOf = (user) => shiftCounts.get(String(user.id)) || 0;
+
+    // 選択中にカードが動くと押し間違えるため、並び順は開いた時点で固定する
+    setSheetUsers([...users].sort((a, b) => countOf(b) - countOf(a)));
+    setOpenDate(date);
+  };
 
   const updateMember = (date, userId, changes) => {
     setHasUnsavedChanges(true);
@@ -220,14 +238,15 @@ function AdminShifts() {
                 periodControl={<PeriodSelector periods={periods} period={period} disabled={saving} />}
                 period={period}
                 shifts={calendarShifts}
-                onDateSelect={setOpenDate}
+                onDateSelect={openSheet}
                 selectedDate={openDate}
                 dateActionLabel="シフトを編集"
               />
             </div>
             <ShiftEditSheet
               date={openDate}
-              users={users}
+              users={sheetUsers}
+              shiftCounts={shiftCounts}
               values={days[openDate]}
               requestedMembers={requestMap.get(openDate)}
               onUpdateMember={(userId, changes) =>
