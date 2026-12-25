@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import PageHeader from "../../components/PageHeader";
 import { ConfirmDialog } from "../../components/Feedback";
@@ -24,14 +24,6 @@ function StaffOthers() {
       />
 
       <div className="menu-list card">
-        <Link to="/staff/guide">
-          <span className="menu-list__content">
-            <strong>使用方法</strong>
-            <small>シフト希望と確認の操作手順</small>
-          </span>
-          <b>›</b>
-        </Link>
-
         <button className="menu-list__logout" onClick={(event) => setOpener(event.currentTarget)}>
           <span className="menu-list__content">
             <strong>ログアウト</strong>
