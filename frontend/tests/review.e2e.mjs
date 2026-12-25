@@ -484,3 +484,52 @@ test("締切日：スタッフの希望提出に表示し、未設定の期間�
   await page.getByRole("combobox", { name: "シフト期間を選択" }).selectOption("2");
   await page.getByText("締切：11月10日（火）", { exact: true }).waitFor();
 });
+
+test("共有：期間とシフトの登録後だけ、案内文とURLを共有メニューかコピーで渡す", async (t) => {
+  const page = await setup(t, "admin");
+  await page.addInitScript(() => {
+    window.shared = [];
+    navigator.share = async ({ text }) => {
+      window.shared.push(text);
+      if (window.cancelShare) throw new DOMException("", "AbortError");
+    };
+    navigator.clipboard.writeText = async (text) => { window.copied = text; };
+  });
+  const popup = page.getByRole("dialog", { name: "処理完了" });
+  const share = popup.getByRole("button", { name: "共有する" });
+  const close = popup.getByRole("button", { name: "戻る" });
+  const lastShared = () => page.evaluate(() => window.shared.at(-1));
+  const link = `${new URL(baseURL).origin}/staff/shifts`;
+
+  await page.goto(`${baseURL}/admin/period`);
+  await page.getByLabel("開始日").fill("2026-12-16");
+  await page.getByLabel("終了日").fill("2026-12-31");
+  const save = page.getByRole("button", { name: "この期間で保存" });
+  await save.click();
+  await share.click();
+  assert.equal(await lastShared(), `12月16日〜12月31日のシフトをお願いします🙇‍♀️\n${link}`);
+  await close.click();
+
+  await page.getByLabel("期間名").fill("12月後半");
+  await page.getByLabel("締切日（任意）").fill("2026-12-10");
+  await save.click();
+  await page.evaluate(() => { window.cancelShare = true; });
+  await share.click();
+  const text = `12月後半のシフトを12月10日（木）までにお願いします🙇‍♀️\n${link}`;
+  assert.equal(await lastShared(), text);
+  // 共有をやめてもポップアップは残り、コピーもしない
+  assert.equal(await page.evaluate(() => window.copied), undefined);
+  await page.evaluate(() => { navigator.share = undefined; });
+  await share.click();
+  await popup.getByText("案内文をコピーしました").waitFor();
+  assert.equal(await page.evaluate(() => window.copied), text);
+
+  await page.goto(`${baseURL}/admin/shifts`);
+  await page.getByRole("button", { name: "希望を反映" }).click();
+  await close.waitFor();
+  assert.equal(await share.count(), 0);
+  await close.click();
+  await page.getByRole("button", { name: "シフトを登録", exact: true }).click();
+  await share.click();
+  assert.equal(await lastShared(), `11月前半のシフト確認お願いします！\n${link}`);
+});

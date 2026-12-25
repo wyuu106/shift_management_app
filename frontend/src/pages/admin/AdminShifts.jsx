@@ -12,6 +12,7 @@ import {
 import { api } from "../../utils/api";
 import { dateKey } from "../../utils/date";
 import { getErrorMessage, getRetryHint } from "../../utils/error";
+import { periodLabel } from "../../utils/share";
 import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 import { useSearchParams } from "react-router-dom";
 import PeriodSelector from "../../components/PeriodSelector";
@@ -33,6 +34,7 @@ function AdminShifts() {
   const [sheetUsers, setSheetUsers] = useState([]);
   const [status, setStatus] = useState("loading");
   const [message, setMessage] = useState("");
+  const [shareText, setShareText] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -197,6 +199,7 @@ function AdminShifts() {
       if (requestId !== loadRequest.current) return;
       setPeriod((current) => ({ ...current, shift_version: res.data.version }));
       setHasUnsavedChanges(false);
+      setShareText(`${periodLabel(period)}のシフト確認お願いします！`);
       setMessage(res.data.message || "シフトを登録しました");
     } catch (err) {
       if (requestId !== loadRequest.current) return;
@@ -243,7 +246,11 @@ function AdminShifts() {
               ? "「シフトを登録」を押すと確定します"
               : undefined
           }
-          onClose={() => setMessage("")}
+          shareText={shareText}
+          onClose={() => {
+            setMessage("");
+            setShareText("");
+          }}
         />
         {conflict && <ConflictReload onReload={load} />}
         {status === "loading" && <Loading label="シフト情報を読み込んでいます" />}

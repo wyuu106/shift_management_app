@@ -19,6 +19,7 @@ import {
 import { api } from "../../utils/api";
 import { dateKey, formatDate } from "../../utils/date";
 import { getErrorMessage, getRetryHint } from "../../utils/error";
+import { periodLabel } from "../../utils/share";
 import "./admin.css";
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -37,6 +38,7 @@ function ShiftPeriodPage() {
   });
   const [businessDates, setBusinessDates] = useState(new Set());
   const [message, setMessage] = useState("");
+  const [shareText, setShareText] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState(null);
@@ -164,6 +166,10 @@ function ShiftPeriodPage() {
         }
       }
 
+      const deadline = payload.deadline
+        ? `${formatDate(payload.deadline)}までに`
+        : "";
+      setShareText(`${periodLabel(payload)}のシフトを${deadline}お願いします🙇‍♀️`);
       setMessage(response.data.message || "期間を保存しました");
     } catch (saveError) {
       setFailure({
@@ -182,6 +188,7 @@ function ShiftPeriodPage() {
 
       <SuccessPopup
         message={message}
+        shareText={shareText}
         onClose={() => setMessage("")}
       />
       {error && <Notice type="error">{error}</Notice>}
@@ -241,7 +248,7 @@ function ShiftPeriodPage() {
                   name: event.target.value,
                 })
               }
-              placeholder="例：8月前半シフト"
+              placeholder="例：8月前半"
             />
           </div>
 
