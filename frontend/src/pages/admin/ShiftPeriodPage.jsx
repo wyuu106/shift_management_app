@@ -16,7 +16,7 @@ import { dateKey, formatDate } from "../../utils/date";
 import { getErrorMessage } from "../../utils/error";
 import "./admin.css";
 
-const WEEKDAYS = ["月", "火", "水", "木", "金", "土", "日"];
+const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
 function ShiftPeriodPage() {
   const [form, setForm] = useState({ name: "", start: "", end: "" });
@@ -53,7 +53,7 @@ function ShiftPeriodPage() {
       return {
         key: dateKey(month),
         label: formatDate(month, "yyyy年 M月"),
-        leadingCells: (getDay(visibleStart) + 6) % 7,
+        leadingCells: getDay(visibleStart),
         dates: eachDayOfInterval({
           start: visibleStart,
           end: visibleEnd,
@@ -144,10 +144,8 @@ function ShiftPeriodPage() {
   };
 
   return (
-    <div className="page">
-      <PageHeader
-        title="シフト期間の設定"
-      />
+    <div className="page page--ink">
+      <PageHeader ink title="シフト期間の設定" />
 
       <SuccessPopup
         message={message}
@@ -155,8 +153,8 @@ function ShiftPeriodPage() {
       />
       {error && <Notice type="error">{error}</Notice>}
 
-      <form className="card period-form" onSubmit={save}>
-        <div className="card__body stack">
+      <form className="period-form" onSubmit={save}>
+        <div className="stack">
           <div className="field">
             <label htmlFor="period-name">期間名</label>
             <input
@@ -173,7 +171,7 @@ function ShiftPeriodPage() {
             />
           </div>
 
-          <div className="grid-2">
+          <div className="period-range">
             <div className="field">
               <label htmlFor="period-start">開始日</label>
               <input
@@ -186,6 +184,10 @@ function ShiftPeriodPage() {
                 }
               />
             </div>
+
+            <span className="period-range__separator" aria-hidden="true">
+              〜
+            </span>
 
             <div className="field">
               <label htmlFor="period-end">終了日</label>
@@ -202,16 +204,19 @@ function ShiftPeriodPage() {
           {dates.length > 0 && (
             <div>
               <div className="business-date-head">
-                <span className="field-label">営業日</span>
-                <small>
-                  {businessDates.size} / {dates.length}日を選択
-                </small>
+                <h2>営業日</h2>
+                <span aria-live="polite">
+                  <strong>{businessDates.size}</strong> / {dates.length}日
+                </span>
               </div>
+              <p className="business-date-hint">
+                日付を押すと、営業と休を切り替えられます
+              </p>
 
               <div className="business-date-calendars">
                 {calendarMonths.map((month) => (
                   <section className="business-date-calendar" key={month.key}>
-                    <h2>{month.label}</h2>
+                    <h3>{month.label}</h3>
 
                     <div
                       className="business-date-weekdays"
@@ -243,9 +248,9 @@ function ShiftPeriodPage() {
                             key={key}
                             onClick={() => toggle(key)}
                             aria-pressed={active}
+                            aria-label={`${formatDate(date)} ${active ? "営業" : "休"}`}
                           >
                             <strong>{formatDate(date, "d")}</strong>
-                            <small>{formatDate(date, "E")}</small>
                             <span>{active ? "営業" : "休"}</span>
                           </button>
                         );
@@ -257,9 +262,11 @@ function ShiftPeriodPage() {
             </div>
           )}
 
-          <button className="button button--block" disabled={saving}>
-            {saving ? "保存中…" : "この期間で保存"}
-          </button>
+          <div className="action-bar">
+            <button className="button button--block" disabled={saving}>
+              {saving ? "保存中…" : "この期間で保存"}
+            </button>
+          </div>
         </div>
       </form>
     </div>

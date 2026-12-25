@@ -7,11 +7,21 @@
 
 .app-content {
   flex: 1;
-  padding: 28px 22px 104px;
+  padding: 28px 22px calc(var(--nav-height) + 32px);
 }
 
 @media (max-width: 640px) {
   .app-content {
-    padding: 20px 12px 94px;
+    padding: 20px 12px calc(var(--nav-height) + 22px);
   }
+}
+
+/* 墨色ヘッダーのある画面は、中身を端まで使う */
+.app-content:has(.page--ink) {
+  overflow-x: clip;
+  padding: 0 0 var(--nav-height);
+}
+
+.app-content:has(.action-bar) {
+  padding-bottom: calc(var(--nav-height) + var(--action-height));
 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { eachDayOfInterval, parseISO } from "date-fns";
+import { eachDayOfInterval, getDay, parseISO } from "date-fns";
+import BrushCheck from "../../components/BrushCheck";
+import Icon from "../../components/Icon";
 import PageHeader from "../../components/PageHeader";
 import {
   Empty,
@@ -16,6 +18,11 @@ import { useSearchParams } from "react-router-dom";
 import PeriodSelector from "../../components/PeriodSelector";
 import ConflictReload from "../../components/ConflictReload";
 import "./staff.css";
+
+const WEEKEND_CLASSES = {
+  0: "request-day__sunday",
+  6: "request-day__saturday",
+};
 
 function ShiftRequestPage() {
   const loadRequest = useRef(0);
@@ -143,18 +150,20 @@ function ShiftRequestPage() {
   };
 
   return (
-    <div className="page">
+    <div className="page page--ink">
       <fieldset className="edit-controls" disabled={saving}>
-        <PageHeader
-          title="シフト希望"
-        />
+        <PageHeader ink title="シフト希望">
+          <PeriodSelector
+            periods={periods}
+            period={period}
+            loading={status === "loading"}
+            disabled={saving || status === "loading"}
+          />
+        </PageHeader>
         <SuccessPopup
           message={message}
           onClose={() => setMessage("")}
         />
-        {status !== "ready" && (
-          <PeriodSelector periods={periods} period={period} disabled={saving || status === "loading"} />
-        )}
         {error && status === "ready" && <Notice type="error">{error}</Notice>}
         {conflict && <ConflictReload onReload={load} />}
         {status === "loading" && <Loading label="登録期間を読み込んでいます" />}
@@ -168,23 +177,16 @@ function ShiftRequestPage() {
         {status === "error" && <ErrorMessage message={error} onRetry={load} />}
         {status === "ready" && (
           <>
-            <div className="request-summary card">
-              <div>
-                <span className="badge badge--primary">受付期間</span>
-                <PeriodSelector periods={periods} period={period} disabled={saving} />
-              </div>
-              <p>
-                {formatDate(period.start, "M/d")} 〜{" "}
-                {formatDate(period.end, "M/d")}
-              </p>
-            </div>
             <div className="request-list">
               {businessDates.map((key) => {
                 const selected = Boolean(requests[key]?.selected);
                 const remarkOpen = selected && openRemarks.has(key);
+                const remark = requests[key]?.remark || "";
+                const preview = selected && !remarkOpen ? remark : "";
+                const weekday = getDay(parseISO(key));
                 return (
                   <article
-                    className={`request-day card ${selected ? "request-day--selected" : ""}`}
+                    className={`request-day ${selected ? "request-day--selected" : ""}`}
                     key={key}
                   >
                     <div className="request-day__row">
@@ -192,12 +194,17 @@ function ShiftRequestPage() {
                         className="request-day__toggle"
                         onClick={() => update(key, { selected: !selected })}
                         aria-pressed={selected}
+                        aria-label={formatDate(key)}
+                        aria-describedby={preview ? `remark-${key}` : undefined}
                       >
                         <span className="request-day__check">
-                          {selected ? "✓" : ""}
+                          {selected && <BrushCheck size={28} />}
                         </span>
-                        <span>
-                          <strong>{formatDate(key)}</strong>
+                        <span className="request-day__date">
+                          {formatDate(key, "M月d日")}
+                          <small className={WEEKEND_CLASSES[weekday]}>
+                            {formatDate(key, "（E）")}
+                          </small>
                         </span>
                       </button>
                       {selected && (
@@ -207,14 +214,23 @@ function ShiftRequestPage() {
                           aria-expanded={remarkOpen}
                           aria-label={`${formatDate(key)}の備考を${remarkOpen ? "閉じる" : "開く"}`}
                         >
-                          &gt;
+                          {preview && (
+                            <span
+                              className="request-day__preview"
+                              id={`remark-${key}`}
+                            >
+                              {preview}
+                            </span>
+                          )}
+                          <Icon name="chevron" size={18} />
                         </button>
                       )}
                     </div>
                     {remarkOpen && (
                       <input
                         className="input"
-                        value={requests[key]?.remark || ""}
+                        aria-label={`${formatDate(key)}の備考`}
+                        value={remark}
                         onChange={(e) => update(key, { remark: e.target.value })}
                         placeholder="備考（時間帯など・任意）"
                       />
@@ -223,11 +239,11 @@ function ShiftRequestPage() {
                 );
               })}
             </div>
-            <div className="sticky-action">
-              <span>
+            <div className="action-bar request-action">
+              <span aria-live="polite">
                 <strong>
                   {businessDates.filter((key) => requests[key]?.selected).length}
-                </strong>
+                </strong>{" "}
                 日を選択中
               </span>
               <button className="button" onClick={submit} disabled={saving}>
