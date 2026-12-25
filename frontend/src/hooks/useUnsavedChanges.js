@@ -1,23 +1,18 @@
-import { useEffect } from "react";
+import { createElement, useEffect } from "react";
 import { useBlocker } from "react-router-dom";
 
-const WARNING_MESSAGE =
-  "画面を切り替えますか？\n（編集中の内容は破棄されます）";
+import { ConfirmDialog } from "../components/Feedback";
 
+// 戻り値の確認ポップアップは、無効化される fieldset の外に置く
 function useUnsavedChanges(hasUnsavedChanges) {
   const blocker = useBlocker(hasUnsavedChanges);
 
+  // 確認中に保存が成功したら、移動せず画面に留まる
   useEffect(() => {
-    if (blocker.state !== "blocked") {
-      return;
-    }
-
-    if (window.confirm(WARNING_MESSAGE)) {
-      blocker.proceed();
-    } else {
+    if (blocker.state === "blocked" && !hasUnsavedChanges) {
       blocker.reset();
     }
-  }, [blocker]);
+  }, [blocker, hasUnsavedChanges]);
 
   useEffect(() => {
     const handleBeforeUnload = (event) => {
@@ -35,6 +30,22 @@ function useUnsavedChanges(hasUnsavedChanges) {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [hasUnsavedChanges]);
+
+  if (blocker.state !== "blocked" || !hasUnsavedChanges) {
+    return null;
+  }
+
+  return createElement(
+    ConfirmDialog,
+    {
+      title: "画面を切り替えますか？",
+      cancelLabel: "編集を続ける",
+      confirmLabel: "破棄して移動",
+      onCancel: () => blocker.reset(),
+      onConfirm: () => blocker.proceed(),
+    },
+    createElement("p", null, "編集中の内容は破棄されます。"),
+  );
 }
 
 export default useUnsavedChanges;
