@@ -172,7 +172,7 @@ function ShiftRequestPage() {
             loading={status === "loading"}
             disabled={saving || status === "loading"}
           />
-          {period?.deadline && (
+          {status === "ready" && period.deadline && (
             <p className="request-deadline">締切：{formatDate(period.deadline)}</p>
           )}
         </PageHeader>
