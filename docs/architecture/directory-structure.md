@@ -177,7 +177,6 @@ Reactアプリケーションのエントリーポイント。
 - `AdminOthers.jsx`: 管理メニューとログアウト
 - `UsersPage.jsx`: ユーザー一覧・削除
 - `UserRequestsPage.jsx`: 登録申請の承認・却下
-- `AdminGuide.jsx`: 管理者向けの使用方法
 - `admin.css`: 管理画面固有スタイル
 
 #### `staff/`
@@ -185,7 +184,6 @@ Reactアプリケーションのエントリーポイント。
 - `StaffShifts.jsx`: 店舗全体の確定シフト表示
 - `ShiftRequestPage.jsx`: 自分の希望編集・提出
 - `StaffOthers.jsx`: メニューとログアウト
-- `StaffGuide.jsx`: スタッフ向けの使用方法
 - `staff.css`: スタッフ画面と共通メニューのスタイル
 
 ### `frontend/src/components/`
@@ -210,7 +208,6 @@ Reactアプリケーションのエントリーポイント。
 | `ConflictReload.jsx` | 保存が競合したときの再読み込みの案内 |
 | `PageHeader.jsx` | ページ見出しと右上アクション |
 | `BackButton.jsx` | 指定パスへ戻る共通ボタン |
-| `GuidePage.jsx` | 使用方法ページの共通レイアウト |
 
 ナビゲーションと画面保護
 
