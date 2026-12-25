@@ -156,6 +156,7 @@ function ShiftRequestPage() {
           <PeriodSelector
             periods={periods}
             period={period}
+            loading={status === "loading"}
             disabled={saving || status === "loading"}
           />
         </PageHeader>
@@ -205,12 +206,6 @@ function ShiftRequestPage() {
                             {formatDate(key, "（E）")}
                           </small>
                         </span>
-                        <span
-                          className="request-day__preview"
-                          id={`remark-${key}`}
-                        >
-                          {preview}
-                        </span>
                       </button>
                       {selected && (
                         <button
@@ -219,6 +214,14 @@ function ShiftRequestPage() {
                           aria-expanded={remarkOpen}
                           aria-label={`${formatDate(key)}の備考を${remarkOpen ? "閉じる" : "開く"}`}
                         >
+                          {preview && (
+                            <span
+                              className="request-day__preview"
+                              id={`remark-${key}`}
+                            >
+                              {preview}
+                            </span>
+                          )}
                           <Icon name="chevron" size={18} />
                         </button>
                       )}

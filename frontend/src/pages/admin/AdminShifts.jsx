@@ -219,6 +219,7 @@ function AdminShifts() {
           <PeriodSelector
             periods={periods}
             period={period}
+            loading={status === "loading"}
             disabled={saving || status === "loading"}
           />
         </PageHeader>

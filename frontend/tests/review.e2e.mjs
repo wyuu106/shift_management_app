@@ -188,6 +188,19 @@ test("スタッフ：保存中の入力を無効化し、次の保存には新�
   assert.deepEqual(versions, ["0", "1"]);
 });
 
+test("スタッフ：閉じた備考の文字を押すと、選択を保ったまま備考欄が開く", async (t) => {
+  const page = await setup(t, "staff", { mobile: true });
+  await page.goto(`${baseURL}/staff/shift/requests`);
+  await page.getByRole("button", { name: /の備考を開く/ }).click();
+  const input = page.getByPlaceholder("備考（時間帯など・任意）");
+  await input.fill("17時から");
+  await page.getByRole("button", { name: /の備考を閉じる/ }).click();
+  await page.getByText("17時から", { exact: true }).click();
+  const day = page.getByRole("button", { name: "11月16日（月）", exact: true });
+  assert.equal(await day.getAttribute("aria-pressed"), "true");
+  assert.equal(await input.inputValue(), "17時から");
+});
+
 test("422の配列detailでも画面がクラッシュしない", async (t) => {
   const page = await setup(t, "staff");
   await page.goto(`${baseURL}/staff/shifts?period_id=bad`);

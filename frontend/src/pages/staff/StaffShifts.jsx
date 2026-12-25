@@ -69,6 +69,7 @@ function StaffShifts() {
         <PeriodSelector
           periods={periods}
           period={period}
+          loading={status === "loading"}
           disabled={status === "loading"}
         />
       </PageHeader>

@@ -2,11 +2,10 @@ import { useSearchParams } from "react-router-dom";
 import { formatDate } from "../utils/date";
 import Icon from "./Icon";
 
-function PeriodSelector({ periods, period, disabled = false }) {
+function PeriodSelector({ periods, period, loading, disabled = false }) {
   const [, setSearchParams] = useSearchParams();
-  const placeholder = periods.length
-    ? "期間を選択"
-    : "選択可能な期間がありません";
+  const emptyLabel = loading ? "読み込み中…" : "選択可能な期間がありません";
+  const placeholder = periods.length ? "期間を選択" : emptyLabel;
 
   return (
     <div className="period-selector">
