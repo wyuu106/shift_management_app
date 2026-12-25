@@ -39,12 +39,13 @@ async function setup(t, role, { onSave, mobile = false, users, shifts } = {}) {
     const reply = (json, status = 200) => route.fulfill({ status, json });
     const period = periods.find((p) => p.id === Number(url.searchParams.get("period_id")))
       || (url.searchParams.get("latest") === "true" ? periods[1] : periods[0]);
-    if (request.method() === "PUT") {
+    if (request.method() !== "GET") {
       if (onSave) return onSave(route, url);
       return reply({ message: "登録完了", version: 1 });
     }
     switch (url.pathname) {
       case "/periods": return reply(periods);
+      case "/requests": return reply([{ id: 7, name: "田中" }]);
       case "/period":
         if (url.searchParams.get("period_id") === "bad") {
           return reply({ detail: [{ msg: "入力値が不正です", loc: ["query", "period_id"] }] }, 422);
@@ -66,7 +67,7 @@ async function setup(t, role, { onSave, mobile = false, users, shifts } = {}) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
-    if (message.type() === "error" && !/status of (409|422)/.test(message.text())) {
+    if (message.type() === "error" && !/status of (409|422|500)|net::ERR_FAILED/.test(message.text())) {
       errors.push(message.text());
     }
   });
@@ -149,15 +150,24 @@ test("スタッフ：競合時に編集内容を保持、期間切り替えキ�
   await page.getByRole("button", { name: "希望を登録", exact: true }).click();
   await page.getByRole("button", { name: "最新のデータを読み込む" }).waitFor();
   assert.equal(await page.getByPlaceholder("備考（時間帯など・任意）").inputValue(), "失いたくない内容");
-  page.once("dialog", (dialog) => dialog.dismiss());
+  const conflictPopup = page.getByRole("alertdialog", { name: "登録できませんでした" });
+  await conflictPopup.getByRole("button", { name: "編集に戻る" }).click();
+  // 閉じたあとの読み込みは、確認してから
+  await page.getByRole("button", { name: "最新のデータを読み込む" }).click();
+  await page.getByRole("button", { name: "編集を続ける" }).click();
+  assert.equal(await page.getByPlaceholder("備考（時間帯など・任意）").inputValue(), "失いたくない内容");
+
   await selector.selectOption("1");
+  await page.getByRole("button", { name: "編集を続ける" }).click();
+  await page.getByRole("alertdialog").waitFor({ state: "hidden" });
   assert.equal(await selector.inputValue(), "2");
   assert.equal(await page.getByPlaceholder("備考（時間帯など・任意）").inputValue(), "失いたくない内容");
-  page.once("dialog", (dialog) => dialog.accept());
   await selector.selectOption("1");
+  await page.getByRole("button", { name: "破棄して移動" }).click();
   await page.waitForURL("**/staff/shift/requests?period_id=1");
   await page.getByRole("button", { name: /11月1日（日）$/ }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.equal(await page.getByRole("alertdialog").count(), 0);
   await page.screenshot({ path: "/private/tmp/shift-review-mobile.png", animations: "disabled" });
 });
 
@@ -221,4 +231,156 @@ test("シフト詳細：TabとShift+Tabを内部で循環し、閉じると日�
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   assert.equal(await trigger.evaluate((element) => document.activeElement === element), true);
+});
+
+const focusedText = (page) => page.evaluate(() => document.activeElement.textContent);
+
+test("管理者：保存の失敗はポップアップ、閉じると編集内容とフォーカスが戻る", async (t) => {
+  const page = await setup(t, "admin", { onSave: (route) => route.abort() });
+  await page.goto(`${baseURL}/admin/shifts`);
+  await page.getByRole("button", { name: "11月1日のシフトを編集" }).click();
+  await page.getByPlaceholder("備考（時間帯など）").fill("残る内容");
+  await page.getByRole("button", { name: "この日の編集を完了" }).click();
+  await page.getByRole("button", { name: "シフトを登録", exact: true }).click();
+  const popup = page.getByRole("alertdialog", { name: "シフトを登録できませんでした" });
+  await popup.getByText("サーバーに接続できません").waitFor();
+  await popup.getByText("電波を確認して、もう一度登録してください。").waitFor();
+  await page.keyboard.press("Tab");
+  assert.equal(await focusedText(page), "編集に戻る");
+  await page.keyboard.press("Escape");
+  await popup.waitFor({ state: "hidden" });
+  assert.equal(await focusedText(page), "シフトを登録");
+  await page.getByText("（残る内容）").waitFor();
+});
+
+test("管理者：409で「最新を読み込む」は重ねて確認せず読み直す", async (t) => {
+  const page = await setup(t, "admin", { onSave: (route) => route.fulfill({
+    status: 409, json: { detail: "他の画面で更新されています" },
+  }) });
+  await page.goto(`${baseURL}/admin/shifts`);
+  await page.getByRole("button", { name: "シフトを登録", exact: true }).click();
+  await page.getByRole("button", { name: "最新を読み込む" }).click();
+  await page.getByRole("button", { name: "最新のデータを読み込む" }).waitFor({ state: "hidden" });
+  assert.equal(await page.getByRole("alertdialog").count(), 0);
+});
+
+test("期間の重複：やめると入力が残り、対象が変われば再確認して上書きする", async (t) => {
+  const sent = [];
+  const conflict = (route, targets) => route.fulfill({ status: 409, json: { detail: {
+    message: "期間が重複しています", periods: targets,
+  } } });
+  const page = await setup(t, "admin", { onSave: (route) => {
+    const ids = route.request().postDataJSON().overwrite_period_ids;
+    sent.push(ids);
+    if (!ids) return conflict(route, [periods[0]]);
+    if (ids.length === 1) return conflict(route, periods);
+    return route.fulfill({ status: 500, json: { detail: "営業日の登録に失敗しました" } });
+  } });
+  await page.goto(`${baseURL}/admin/period`);
+  await page.getByLabel("開始日").fill("2026-11-01");
+  await page.getByLabel("終了日").fill("2026-11-30");
+  const save = page.getByRole("button", { name: "この期間で保存" });
+  await save.click();
+  const confirm = page.getByRole("alertdialog", { name: "上書きしますか？" });
+  await confirm.getByText("2026年11月1日 〜 11月15日").waitFor();
+  assert.equal(await focusedText(page), "やめる");
+  await page.keyboard.press("Escape");
+  await confirm.waitFor({ state: "hidden" });
+  assert.equal(await page.getByLabel("終了日").inputValue(), "2026-11-30");
+  await save.click();
+  await confirm.getByRole("button", { name: "上書きする" }).click();
+  await confirm.getByText("11月後半").waitFor();
+  await confirm.getByRole("button", { name: "上書きする" }).click();
+  const failure = page.getByRole("alertdialog", { name: "シフト期間を保存できませんでした" });
+  await failure.getByText("営業日の登録に失敗しました").waitFor();
+  await failure.getByRole("button", { name: "入力に戻る" }).click();
+  assert.deepEqual(sent, [undefined, undefined, [1], [1, 2]]);
+});
+
+test("管理者：削除と却下は確認してから送り、失敗はポップアップ", async (t) => {
+  const sent = [];
+  const release = deferred();
+  const page = await setup(t, "admin", { onSave: async (route, url) => {
+    sent.push(`${route.request().method()} ${url.pathname}`);
+    if (sent.length === 1) await release.promise;
+    return route.fulfill({ status: 500, json: { detail: "失敗" } });
+  } });
+  await page.goto(`${baseURL}/admin/users`);
+  await page.getByRole("button", { name: "削除" }).click();
+  await page.getByRole("button", { name: "キャンセル" }).click();
+  assert.deepEqual(sent, []);
+  await page.getByRole("button", { name: "削除" }).click();
+  await page.getByRole("button", { name: "削除する" }).click();
+  assert.equal(await page.getByRole("button", { name: "削除", exact: true }).isDisabled(), true);
+  release.resolve();
+  await page.getByRole("alertdialog", { name: "テストスタッフさんを削除できませんでした" })
+    .getByRole("button", { name: "戻る" }).click();
+  assert.equal(await focusedText(page), "削除");
+
+  await page.goto(`${baseURL}/admin/user-requests`);
+  await page.getByRole("button", { name: "却下" }).click();
+  await page.getByRole("button", { name: "キャンセル" }).click();
+  assert.equal(sent.length, 1);
+  await page.getByRole("button", { name: "却下" }).click();
+  await page.getByRole("button", { name: "却下する" }).click();
+  await page.getByRole("alertdialog", { name: "田中さんの申請を却下できませんでした" })
+    .getByRole("button", { name: "戻る" }).click();
+  assert.equal(await focusedText(page), "却下");
+  await page.getByRole("button", { name: "承認" }).click();
+  await page.getByRole("alertdialog", { name: "田中さんの申請を承認できませんでした" })
+    .getByRole("button", { name: "戻る" }).click();
+  assert.equal(await focusedText(page), "承認");
+  assert.deepEqual(sent, ["DELETE /user/staff", "PUT /reject/request/7", "POST /approve/request/7"]);
+});
+
+test("ログアウト：管理者もスタッフも、キャンセルで留まり承認でログイン画面へ", async (t) => {
+  for (const role of ["admin", "staff"]) {
+    const page = await setup(t, role);
+    await page.goto(`${baseURL}/${role}/others`);
+    const trigger = page.getByRole("button", { name: /ログアウト/ });
+    await trigger.click();
+    await page.getByRole("button", { name: "キャンセル" }).click();
+    await page.getByRole("alertdialog").waitFor({ state: "hidden" });
+    await trigger.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "ログアウト" }).click();
+    await page.waitForURL("**/login");
+  }
+});
+
+test("離脱確認中に保存が成功したら確認を閉じて留まり、失敗なら順に閉じられる", async (t) => {
+  let release = deferred();
+  let fail = true;
+  const page = await setup(t, "staff", { onSave: async (route) => {
+    await release.promise;
+    await route.fulfill(fail
+      ? { status: 500, json: { detail: "失敗" } }
+      : { json: { message: "登録完了", version: 1 } });
+  } });
+  await page.goto(`${baseURL}/staff/shift/requests`);
+  await page.getByRole("button", { name: /の備考を開く/ }).click();
+  await page.getByPlaceholder("備考（時間帯など・任意）").fill("希望");
+  const leave = page.getByRole("alertdialog", { name: "画面を切り替えますか？" });
+  const saveAndLeave = async () => {
+    await page.getByRole("button", { name: "希望を登録", exact: true }).click();
+    await page.getByRole("link", { name: "その他" }).click();
+    await leave.waitFor();
+    release.resolve();
+  };
+
+  await saveAndLeave();
+  const failure = page.getByRole("alertdialog", { name: "シフト希望を登録できませんでした" });
+  await failure.waitFor();
+  // Escでは上のエラーだけが閉じ、離脱確認を続けて操作できる
+  await page.keyboard.press("Escape");
+  await failure.waitFor({ state: "hidden" });
+  assert.equal(await leave.isVisible(), true);
+  await page.keyboard.press("Escape");
+  await leave.waitFor({ state: "hidden" });
+
+  fail = false;
+  release = deferred();
+  await saveAndLeave();
+  await page.getByRole("dialog", { name: "処理完了" }).waitFor();
+  assert.equal(await page.getByRole("alertdialog").count(), 0);
+  assert.match(page.url(), /shift\/requests/);
 });

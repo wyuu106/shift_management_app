@@ -19,6 +19,7 @@
   --success-soft: #e8eff5;
   --danger: #b4392c;
   --danger-soft: #fbe9e6;
+  --danger-dark: #8f2b20;
   --overlay: rgba(34, 38, 42, 0.48);
   --shadow: 0 8px 30px rgba(34, 38, 42, 0.08);
   --nav-height: calc(67px + env(safe-area-inset-bottom));
@@ -256,6 +257,12 @@ a {
 .button--danger:hover {
   background: #f6dad5;
 }
+.button--destructive {
+  background: var(--danger);
+}
+.button--destructive:hover {
+  background: var(--danger-dark);
+}
 .button--block {
   width: 100%;
 }
@@ -381,7 +388,7 @@ a {
   background: var(--danger-soft);
   color: var(--danger);
 }
-.success-popup-layer {
+.popup-layer {
   position: fixed;
   z-index: 200;
   inset: 0;
@@ -391,15 +398,37 @@ a {
   padding: 24px;
   background: rgba(34, 38, 42, 0.72);
 }
-.success-popup {
+.popup {
   width: min(100%, 318px);
-  margin-top: 74px;
   padding: 0 20px 20px;
   border-radius: 22px;
   background: white;
+}
+.popup h2 {
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.45;
+}
+.popup__button {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding-inline: 4px;
+  font-size: 1.06rem;
+}
+.popup__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.popup--success,
+.popup--error {
+  margin-top: 74px;
   text-align: center;
 }
-.success-popup__plate {
+.popup__plate {
   display: grid;
   width: 148px;
   height: 148px;
@@ -413,28 +442,121 @@ a {
     0 6px 18px rgba(34, 38, 42, 0.28);
   animation: popup-plate 0.28s ease-out;
 }
-.success-popup__plate .brush-check {
+.popup__plate .brush-check {
   animation: brush 0.4s 0.18s ease-out backwards;
 }
-.success-popup h2 {
-  word-break: auto-phrase;
+.popup--success h2 {
   margin: 18px 0 22px;
-  overflow-wrap: anywhere;
-  font-size: 1.25rem;
-  font-weight: 900;
-  line-height: 1.4;
 }
-.success-popup p {
+.popup--success p {
   text-wrap: balance;
   margin: -16px 0 22px;
   color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.6;
 }
-.success-popup__button {
-  width: 100%;
-  min-height: 52px;
-  font-size: 1.06rem;
+.popup--error {
+  margin-top: 62px;
+}
+.popup--error .popup__plate {
+  width: 124px;
+  height: 124px;
+  margin-top: -62px;
+  border-width: 8px;
+  background: var(--danger);
+  box-shadow:
+    inset 0 0 0 2px var(--danger-dark),
+    0 6px 18px rgba(34, 38, 42, 0.28);
+  color: white;
+}
+.popup--error h2 {
+  margin: 16px 0 0;
+}
+.popup__reason,
+.popup__note {
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+.popup__reason {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger-dark);
+  font-weight: 700;
+  white-space: pre-line;
+}
+.popup__note {
+  margin-bottom: 20px;
+  color: var(--muted);
+}
+.popup__reason:last-child {
+  margin-bottom: 20px;
+}
+.popup strong {
+  color: var(--danger);
+}
+/* 中身が長くても見出しとボタンは残し、本文だけをスクロールする */
+.popup--confirm {
+  display: flex;
+  width: min(100%, 342px);
+  max-height: calc(100dvh - 48px);
+  flex-direction: column;
+  overflow-y: auto;
+  padding-top: 24px;
+}
+.popup--confirm h2 {
+  margin: 0;
+}
+.popup__body {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.94rem;
+  line-height: 1.7;
+}
+.popup__body p {
+  margin: 0;
+}
+.popup--confirm .popup__actions {
+  margin-top: 24px;
+}
+.popup__periods {
+  display: grid;
+  gap: 8px;
+  /* 一覧だけをスクロールさせ、警告とボタンを残す。引く値は一覧以外の高さ */
+  max-height: max(96px, calc(100dvh - 380px));
+  margin: 12px 0 8px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.popup__periods li {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.popup__periods b {
+  display: block;
+}
+@media (max-width: 360px) {
+  .popup-layer {
+    padding: 16px;
+  }
+  .popup--confirm {
+    max-height: calc(100dvh - 32px);
+  }
+  .popup--confirm,
+  .popup--error {
+    padding-inline: 16px;
+  }
+  .popup__actions .popup__button {
+    font-size: 0.875rem;
+  }
 }
 @keyframes popup-plate {
   from {
@@ -450,7 +572,7 @@ a {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .success-popup__plate,
+  .popup__plate,
   .brush-check {
     animation: none !important;
   }

@@ -10,13 +10,23 @@ import {
   startOfMonth,
 } from "date-fns";
 import PageHeader from "../../components/PageHeader";
-import { Notice, SuccessPopup } from "../../components/Feedback";
+import {
+  ConfirmDialog,
+  ErrorPopup,
+  Notice,
+  SuccessPopup,
+} from "../../components/Feedback";
 import { api } from "../../utils/api";
 import { dateKey, formatDate } from "../../utils/date";
-import { getErrorMessage } from "../../utils/error";
+import { getErrorMessage, getRetryHint } from "../../utils/error";
 import "./admin.css";
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+
+const formatRange = ({ start, end }) => {
+  const endPattern = start.slice(0, 4) === end.slice(0, 4) ? "M月d日" : "yyyy年M月d日";
+  return `${formatDate(start, "yyyy年M月d日")} 〜 ${formatDate(end, endPattern)}`;
+};
 
 function ShiftPeriodPage() {
   const [form, setForm] = useState({ name: "", start: "", end: "" });
@@ -24,6 +34,8 @@ function ShiftPeriodPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState(null);
+  const [overlap, setOverlap] = useState(null);
 
   const dates = useMemo(() => {
     if (!form.start || !form.end || form.start > form.end) return [];
@@ -105,6 +117,7 @@ function ShiftPeriodPage() {
       return;
     }
 
+    const opener = event.nativeEvent.submitter;
     setSaving(true);
 
     try {
@@ -123,12 +136,11 @@ function ShiftPeriodPage() {
           if (conflict.response?.status !== 409 || !Array.isArray(detail?.periods)) {
             throw conflict;
           }
-          const targets = detail.periods.map((item) =>
-            `${item.name || "名称未設定"}（${item.start} 〜 ${item.end}）`,
-          ).join("\n");
-          if (!window.confirm(
-            `${detail.message}\n${targets}\n対象期間全体を新しい1件に置き換えます。\n対象期間のシフト希望は削除されます。確定シフトのデータは保持されます。`,
-          )) {
+          const confirmed = await new Promise((resolve) => {
+            setOverlap({ periods: detail.periods, opener, resolve });
+          });
+          setOverlap(null);
+          if (!confirmed) {
             return;
           }
           payload.overwrite_period_ids = detail.periods.map((item) => item.id);
@@ -137,7 +149,11 @@ function ShiftPeriodPage() {
 
       setMessage(response.data.message || "期間を保存しました");
     } catch (saveError) {
-      setError(getErrorMessage(saveError));
+      setFailure({
+        reason: getErrorMessage(saveError),
+        hint: getRetryHint(saveError, "もう一度保存してください。"),
+        opener,
+      });
     } finally {
       setSaving(false);
     }
@@ -152,6 +168,47 @@ function ShiftPeriodPage() {
         onClose={() => setMessage("")}
       />
       {error && <Notice type="error">{error}</Notice>}
+      {overlap && (
+        <ConfirmDialog
+          title="上書きしますか？"
+          cancelLabel="やめる"
+          confirmLabel="上書きする"
+          returnFocus={overlap.opener}
+          onCancel={() => overlap.resolve(false)}
+          onConfirm={() => overlap.resolve(true)}
+        >
+          <p>期間が重複しているシフト期間が存在します。</p>
+          <ul className="popup__periods" tabIndex={0} aria-label="重複している期間">
+            {overlap.periods.map((item) => (
+              <li key={item.id}>
+                <b>{item.name || "名称未設定"}</b>
+                {formatRange(item)}
+              </li>
+            ))}
+          </ul>
+          <p>
+            対象期間全体を新しい1件に置き換えます。
+            <strong>対象期間のシフト希望は削除されます。</strong>
+            確定シフトのデータは保持されます。
+          </p>
+        </ConfirmDialog>
+      )}
+      {failure && (
+        <ErrorPopup
+          title="シフト期間を保存できませんでした"
+          reason={failure.reason}
+          note={
+            <>
+              入力した内容は残っています。
+              {failure.hint && <br />}
+              {failure.hint}
+            </>
+          }
+          closeLabel="入力に戻る"
+          returnFocus={failure.opener}
+          onClose={() => setFailure(null)}
+        />
+      )}
 
       <form className="period-form" onSubmit={save}>
         <div className="stack">

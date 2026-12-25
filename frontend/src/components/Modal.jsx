@@ -1,12 +1,24 @@
 import { useEffect, useRef } from "react";
 
-function Modal({ children, onClose, label, labelledBy }) {
+function Modal({
+  children,
+  onClose,
+  label,
+  labelledBy,
+  describedBy,
+  role,
+  returnFocus,
+}) {
   const dialogRef = useRef(null);
+  const returnFocusRef = useRef(returnFocus);
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    const previousFocus = document.activeElement;
+    // 開く前に処理中で無効になったボタンは、呼び出し側が戻り先を渡す
+    const previousFocus = returnFocusRef.current || document.activeElement;
     dialog.showModal();
+    // 低い画面で見出しや警告が流れないように、スクロールはさせない
+    dialog.querySelector("[data-autofocus]")?.focus({ preventScroll: true });
     return () => {
       dialog.close();
       if (previousFocus?.isConnected) previousFocus.focus();
@@ -17,6 +29,8 @@ function Modal({ children, onClose, label, labelledBy }) {
     <dialog
       ref={dialogRef}
       className="app-modal"
+      role={role}
+      aria-describedby={describedBy}
       aria-label={label}
       aria-labelledby={labelledBy}
       onCancel={(event) => {

@@ -6,13 +6,13 @@ import PageHeader from "../../components/PageHeader";
 import {
   Empty,
   ErrorMessage,
+  ErrorPopup,
   Loading,
-  Notice,
   SuccessPopup,
 } from "../../components/Feedback";
 import { api } from "../../utils/api";
 import { dateKey, formatDate } from "../../utils/date";
-import { getErrorMessage } from "../../utils/error";
+import { getErrorMessage, getRetryHint } from "../../utils/error";
 import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 import { useSearchParams } from "react-router-dom";
 import PeriodSelector from "../../components/PeriodSelector";
@@ -38,14 +38,16 @@ function ShiftRequestPage() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [version, setVersion] = useState(0);
   const [conflict, setConflict] = useState(false);
+  const [failure, setFailure] = useState(null);
   const [openRemarks, setOpenRemarks] = useState(new Set());
 
-  useUnsavedChanges(hasUnsavedChanges);
+  const leaveDialog = useUnsavedChanges(hasUnsavedChanges);
 
   const load = useCallback(async () => {
     const requestId = ++loadRequest.current;
     setStatus("loading");
     setError("");
+    setFailure(null);
     try {
       const listRes = await api.get("/periods");
       if (requestId !== loadRequest.current) return;
@@ -124,10 +126,10 @@ function ShiftRequestPage() {
     });
   };
 
-  const submit = async () => {
+  const submit = async (event) => {
     setSaving(true);
     setMessage("");
-    setError("");
+    const opener = event.currentTarget;
     try {
       const payload = businessDates
         .filter((key) => requests[key]?.selected)
@@ -142,8 +144,14 @@ function ShiftRequestPage() {
       setHasUnsavedChanges(false);
       setMessage(res.data.message || "シフト希望を登録しました");
     } catch (err) {
-      setError(getErrorMessage(err));
-      setConflict(err.response?.status === 409);
+      const conflicted = err.response?.status === 409;
+      setConflict(conflicted);
+      setFailure({
+        reason: getErrorMessage(err),
+        hint: getRetryHint(err, "もう一度登録してください。"),
+        conflicted,
+        opener,
+      });
     } finally {
       setSaving(false);
     }
@@ -164,7 +172,6 @@ function ShiftRequestPage() {
           message={message}
           onClose={() => setMessage("")}
         />
-        {error && status === "ready" && <Notice type="error">{error}</Notice>}
         {conflict && <ConflictReload onReload={load} />}
         {status === "loading" && <Loading label="登録期間を読み込んでいます" />}
         {status === "empty" && (
@@ -253,6 +260,41 @@ function ShiftRequestPage() {
           </>
         )}
       </fieldset>
+      {leaveDialog}
+      {failure && (
+        <ErrorPopup
+          title={failure.conflicted ? "登録できませんでした" : "シフト希望を登録できませんでした"}
+          reason={failure.reason}
+          note={
+            failure.conflicted ? (
+              <>
+                最新のデータを読み込むと、
+                <strong>編集中の内容は破棄されます。</strong>
+              </>
+            ) : (
+              <>
+                選んだ日と備考は残っています。
+                {failure.hint && <br />}
+                {failure.hint}
+              </>
+            )
+          }
+          closeLabel="編集に戻る"
+          action={
+            failure.conflicted
+              ? {
+                  label: "最新を読み込む",
+                  onClick: () => {
+                    setFailure(null);
+                    load();
+                  },
+                }
+              : undefined
+          }
+          returnFocus={failure.opener}
+          onClose={() => setFailure(null)}
+        />
+      )}
     </div>
   );
 }

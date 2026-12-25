@@ -3,13 +3,15 @@ import { useCallback, useEffect, useState } from "react";
 import PageHeader from "../../components/PageHeader";
 import BackButton from "../../components/BackButton";
 import {
+  ConfirmDialog,
   Empty,
   ErrorMessage,
+  ErrorPopup,
   Loading,
   Notice,
 } from "../../components/Feedback";
 import { api } from "../../utils/api";
-import { getErrorMessage } from "../../utils/error";
+import { getErrorMessage, getRetryHint } from "../../utils/error";
 
 import "./admin.css";
 
@@ -18,6 +20,9 @@ function UsersPage() {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [target, setTarget] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [failure, setFailure] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -36,14 +41,13 @@ function UsersPage() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  const remove = async (user) => {
-    if (!window.confirm(`${user.name}さんを削除しますか？`)) {
-      return;
-    }
-
-    setError("");
+  const remove = async ({ user, opener }) => {
+    setTarget(null);
+    if (deletingId !== null) return;
+    setMessage("");
 
     try {
+      setDeletingId(user.id);
       await api.delete(`/user/${encodeURIComponent(user.id)}`);
 
       setUsers((currentUsers) =>
@@ -51,7 +55,21 @@ function UsersPage() {
       );
       setMessage(`${user.name}さんを削除しました`);
     } catch (deleteError) {
-      setError(getErrorMessage(deleteError));
+      const reopen = "スタッフの一覧を開き直してください。";
+      // 404は削除済みの可能性があるので、一覧の確認を案内する
+      const hint =
+        deleteError.response?.status === 404
+          ? reopen
+          : getRetryHint(deleteError, reopen);
+
+      setFailure({
+        title: `${user.name}さんを削除できませんでした`,
+        reason: getErrorMessage(deleteError),
+        hint,
+        opener,
+      });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -63,8 +81,6 @@ function UsersPage() {
       />
 
       {message && <Notice>{message}</Notice>}
-
-      {error && status === "ready" && <Notice type="error">{error}</Notice>}
 
       {status === "loading" && <Loading />}
 
@@ -95,7 +111,10 @@ function UsersPage() {
                 {user.role !== "admin" && (
                   <button
                     className="button button--danger button--small"
-                    onClick={() => remove(user)}
+                    onClick={(event) =>
+                      setTarget({ user, opener: event.currentTarget })
+                    }
+                    disabled={deletingId !== null}
                   >
                     削除
                   </button>
@@ -104,6 +123,28 @@ function UsersPage() {
             ))}
           </div>
         ))}
+
+      {target && (
+        <ConfirmDialog
+          title={`${target.user.name}さんを削除しますか？`}
+          confirmLabel="削除する"
+          returnFocus={target.opener}
+          onCancel={() => setTarget(null)}
+          onConfirm={() => remove(target)}
+        >
+          <p>{target.user.name}さんのシフト希望と確定シフトも削除されます。</p>
+        </ConfirmDialog>
+      )}
+
+      {failure && (
+        <ErrorPopup
+          title={failure.title}
+          reason={failure.reason}
+          note={failure.hint}
+          returnFocus={failure.opener}
+          onClose={() => setFailure(null)}
+        />
+      )}
     </div>
   );
 }
