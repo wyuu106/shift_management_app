@@ -29,7 +29,12 @@ const formatRange = ({ start, end }) => {
 };
 
 function ShiftPeriodPage() {
-  const [form, setForm] = useState({ name: "", start: "", end: "" });
+  const [form, setForm] = useState({
+    name: "",
+    start: "",
+    end: "",
+    deadline: "",
+  });
   const [businessDates, setBusinessDates] = useState(new Set());
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -102,18 +107,29 @@ function ShiftPeriodPage() {
       return next;
     });
 
+  // 保存ボタンは下にあるので、ページ上部のエラーが見える位置まで戻す
+  const showInputError = (text) => {
+    setError(text);
+    window.scrollTo(0, 0);
+  };
+
   const save = async (event) => {
     event.preventDefault();
     setMessage("");
     setError("");
 
     if (!form.start || !form.end || form.start >= form.end) {
-      setError("終了日は開始日より後の日付を設定してください。");
+      showInputError("終了日は開始日より後の日付を設定してください。");
+      return;
+    }
+
+    if (form.deadline && form.deadline > form.start) {
+      showInputError("締切日は開始日以前の日付を設定してください。");
       return;
     }
 
     if (businessDates.size === 0) {
-      setError("営業日を1日以上選択してください。");
+      showInputError("営業日を1日以上選択してください。");
       return;
     }
 
@@ -124,6 +140,7 @@ function ShiftPeriodPage() {
       const payload = {
         ...form,
         name: form.name.trim() || null,
+        deadline: form.deadline || null,
         business_dates: [...businessDates].sort(),
       };
       let response;
@@ -256,6 +273,22 @@ function ShiftPeriodPage() {
                 onChange={(event) => changeDateRange("end", event.target.value)}
               />
             </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="period-deadline">締切日（任意）</label>
+            <input
+              id="period-deadline"
+              type="date"
+              className="input"
+              value={form.deadline}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  deadline: event.target.value,
+                })
+              }
+            />
           </div>
 
           {dates.length > 0 && (

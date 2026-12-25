@@ -10,9 +10,9 @@ after(async () => { await browser?.close(); });
 
 const periods = [
   { id: 1, name: "11月前半", start: "2026-11-01", end: "2026-11-15",
-    business_dates: ["2026-11-01", "2026-11-02"], shift_version: 0 },
+    business_dates: ["2026-11-01", "2026-11-02"], shift_version: 0, deadline: null },
   { id: 2, name: "11月後半", start: "2026-11-16", end: "2026-11-30",
-    business_dates: ["2026-11-16", "2026-11-17"], shift_version: 0 },
+    business_dates: ["2026-11-16", "2026-11-17"], shift_version: 0, deadline: "2026-11-10" },
 ];
 
 function deferred() {
@@ -279,6 +279,7 @@ test("期間の重複：やめると入力が残り、対象が変われば再�
   await page.goto(`${baseURL}/admin/period`);
   await page.getByLabel("開始日").fill("2026-11-01");
   await page.getByLabel("終了日").fill("2026-11-30");
+  await page.getByLabel("締切日（任意）").fill("2026-10-20");
   const save = page.getByRole("button", { name: "この期間で保存" });
   await save.click();
   const confirm = page.getByRole("alertdialog", { name: "上書きしますか？" });
@@ -287,6 +288,7 @@ test("期間の重複：やめると入力が残り、対象が変われば再�
   await page.keyboard.press("Escape");
   await confirm.waitFor({ state: "hidden" });
   assert.equal(await page.getByLabel("終了日").inputValue(), "2026-11-30");
+  assert.equal(await page.getByLabel("締切日（任意）").inputValue(), "2026-10-20");
   await save.click();
   await confirm.getByRole("button", { name: "上書きする" }).click();
   await confirm.getByText("11月後半").waitFor();
@@ -294,6 +296,7 @@ test("期間の重複：やめると入力が残り、対象が変われば再�
   const failure = page.getByRole("alertdialog", { name: "シフト期間を保存できませんでした" });
   await failure.getByText("営業日の登録に失敗しました").waitFor();
   await failure.getByRole("button", { name: "入力に戻る" }).click();
+  assert.equal(await page.getByLabel("締切日（任意）").inputValue(), "2026-10-20");
   assert.deepEqual(sent, [undefined, undefined, [1], [1, 2]]);
 });
 
@@ -438,4 +441,46 @@ test("保存中に別の期間へ移ったら、前の期間の結果を反映�
     await page.getByRole("dialog", { name: "処理完了" }).waitFor();
     assert.deepEqual(saves, ["2:0", "1:0", "1:6"]);
   }
+});
+
+test("締切日：入力した日か空ならnullを送り、開始日より後なら送らない", async (t) => {
+  const sent = [];
+  const page = await setup(t, "admin", { onSave: (route) => {
+    sent.push(route.request().postDataJSON().deadline);
+    return route.fulfill({ json: { message: "登録完了" } });
+  } });
+  await page.goto(`${baseURL}/admin/period`);
+  await page.getByLabel("開始日").fill("2026-11-01");
+  await page.getByLabel("終了日").fill("2026-11-30");
+  const deadline = page.getByLabel("締切日（任意）");
+  const save = page.getByRole("button", { name: "この期間で保存" });
+  await deadline.fill("2026-11-02");
+  const error = page.getByText("締切日は開始日以前の日付を設定してください。");
+  await page.setViewportSize({ width: 390, height: 760 });
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    assert.ok(await page.evaluate(() => scrollY) > 0);
+    await save.click();
+    await error.waitFor();
+    const { y } = await error.boundingBox();
+    assert.ok(y >= 0 && y < 760);
+  }
+  assert.deepEqual(sent, []);
+  for (const value of ["2026-11-01", ""]) {
+    await deadline.fill(value);
+    await save.click();
+    await page.getByRole("dialog", { name: "処理完了" }).getByRole("button", { name: "戻る" }).click();
+  }
+  assert.deepEqual(sent, ["2026-11-01", null]);
+});
+
+test("締切日：スタッフの希望提出に表示し、未設定の期間では出さない", async (t) => {
+  const page = await setup(t, "staff", { mobile: true });
+  await page.goto(`${baseURL}/staff/shift/requests`);
+  await page.getByText("締切：11月10日（火）", { exact: true }).waitFor();
+  await page.getByRole("combobox", { name: "シフト期間を選択" }).selectOption("1");
+  await page.getByRole("button", { name: /11月1日（日）$/ }).waitFor();
+  assert.equal(await page.getByText(/締切：/).count(), 0);
+  await page.getByRole("combobox", { name: "シフト期間を選択" }).selectOption("2");
+  await page.getByText("締切：11月10日（火）", { exact: true }).waitFor();
 });

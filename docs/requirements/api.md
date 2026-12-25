@@ -73,7 +73,7 @@
 ### `GET /periods`
 
 - 全期間を終了日の降順で返す。
-- 各要素は`id`、`name`、`start`、`end`、`business_dates`を持つ。
+- 各要素は`id`、`name`、`start`、`end`、`deadline`、`business_dates`を持つ。`deadline`は未設定の場合`null`とする。
 
 ### `GET /period`
 
@@ -81,11 +81,13 @@
 - 未指定時は当日を含む期間を返す。`latest=true`の場合は終了日が最も遅い期間を返す。
 - `period_id`を優先する。
 - 対象がない場合は404とする。
+- `deadline`を返す。未設定の場合は`null`とする。
 - `shift_version`を返す。これが確定シフトの取得時バージョンとなる（4章）。
 
 ### `PUT /period`
 
-- `name`、`start`、`end`、`business_dates`を受け取り、新規登録する。
+- `name`、`start`、`end`、`deadline`、`business_dates`を受け取り、新規登録する。
+- `deadline`は任意。`start`より後の日付の場合は400とする。
 - 重複時は409で`detail.message`と`detail.periods`（重複期間一覧）を返す。
 - 上書き承認後は、`overwrite_period_ids`に確認対象の全IDを追加して再送する。
 - サーバーが再計算した対象IDと一致しない場合は、409で再確認を求める。

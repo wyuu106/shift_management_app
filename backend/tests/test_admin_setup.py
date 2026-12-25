@@ -5,7 +5,7 @@ from pathlib import Path
 
 os.environ["DATABASE_URL"] = "sqlite://"
 
-from sqlalchemy import create_engine, event, inspect, select
+from sqlalchemy import create_engine, event, inspect, select, text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -94,6 +94,20 @@ class InitialMigrationTest(unittest.TestCase):
             diff = compare_metadata(MigrationContext.configure(connection), Base.metadata)
 
         self.assertEqual(diff, [])
+
+    def test_adding_deadline_keeps_existing_periods(self):
+        with self.engine.begin() as connection:
+            self.upgrade(connection, "0001")
+            connection.execute(text(
+                "INSERT INTO shift_periods (id, name, start, \"end\")"
+                " VALUES (1, '前半', '2026-11-01', '2026-11-15')"
+            ))
+            self.upgrade(connection)
+            rows = connection.execute(text(
+                "SELECT name, start, deadline FROM shift_periods"
+            )).all()
+
+        self.assertEqual(rows, [("前半", "2026-11-01", None)])
 
     def test_downgrade_removes_tables(self):
         with self.engine.begin() as connection:

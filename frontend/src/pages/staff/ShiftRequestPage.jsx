@@ -172,6 +172,9 @@ function ShiftRequestPage() {
             loading={status === "loading"}
             disabled={saving || status === "loading"}
           />
+          {status === "ready" && period.deadline && (
+            <p className="request-deadline">締切：{formatDate(period.deadline)}</p>
+          )}
         </PageHeader>
         <SuccessPopup
           message={message}
