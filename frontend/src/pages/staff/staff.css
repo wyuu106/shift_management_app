@@ -1,3 +1,10 @@
+.request-deadline {
+  width: 100%;
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
 .request-list {
   background: var(--surface);
 }
