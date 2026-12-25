@@ -10,7 +10,7 @@ PostgreSQLのテーブルと、テーブル間の決まりをまとめる。テ�
 | --- | --- | --- |
 | `users` | ログイン可能なユーザー | 文字列ID、名前、ハッシュ化パスワード、ロール、認証識別子（`auth_id`） |
 | `user_requests` | アカウント登録申請 | 申請ID、希望ユーザーID、名前、ハッシュ化パスワード、状態 |
-| `shift_periods` | 複数のシフト期間 | ID、名称、開始日、終了日、確定シフトのバージョン（`shift_version`） |
+| `shift_periods` | 複数のシフト期間 | ID、名称、開始日、終了日、提出の締切日（`deadline`、任意）、確定シフトのバージョン（`shift_version`） |
 | `business_dates` | 期間内の営業日 | ID、営業日、期間ID |
 | `shift_requests` | スタッフの希望 | ID、希望日、備考、ユーザーID |
 | `shift_request_versions` | 希望のバージョン（本人・期間単位） | ユーザーID、期間ID、バージョン |

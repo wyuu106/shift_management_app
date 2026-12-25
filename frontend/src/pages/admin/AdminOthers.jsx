@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import PageHeader from "../../components/PageHeader";
+import { ConfirmDialog } from "../../components/Feedback";
 import { clearSession } from "../../utils/api";
 
 import "../staff/staff.css";
@@ -8,13 +10,9 @@ import "../staff/staff.css";
 function AdminOthers() {
   const navigate = useNavigate();
 
+  const [opener, setOpener] = useState(null);
+
   const logout = () => {
-    const shouldLogout = window.confirm("ログアウトしますか？");
-
-    if (!shouldLogout) {
-      return;
-    }
-
     clearSession();
     navigate("/login", { replace: true });
   };
@@ -52,7 +50,7 @@ function AdminOthers() {
 
         <button
           className="menu-list__logout"
-          onClick={logout}
+          onClick={(event) => setOpener(event.currentTarget)}
         >
           <span className="menu-list__content">
             <strong>ログアウト</strong>
@@ -61,6 +59,17 @@ function AdminOthers() {
           <b>›</b>
         </button>
       </div>
+
+      {opener && (
+        <ConfirmDialog
+          title="ログアウトしますか？"
+          confirmLabel="ログアウト"
+          danger={false}
+          returnFocus={opener}
+          onCancel={() => setOpener(null)}
+          onConfirm={logout}
+        />
+      )}
     </div>
   );
 }

@@ -2,18 +2,21 @@
 
 import { NavLink } from "react-router-dom";
 
+import Icon from "./Icon";
 import "./bottomNav.css";
 
 function AdminBottomNav() {
   return (
-    <nav className="bottom-nav">
+    <nav className="bottom-nav" aria-label="メインメニュー">
       <NavLink
         to="/admin/shifts"
         className={({ isActive }) =>
           isActive ? "bottom-nav-item active" : "bottom-nav-item"
         }
       >
-        <span className="bottom-nav-icon">▦</span>
+        <span className="bottom-nav-icon">
+          <Icon name="calendar" />
+        </span>
         シフト編集
       </NavLink>
 
@@ -23,7 +26,9 @@ function AdminBottomNav() {
           isActive ? "bottom-nav-item active" : "bottom-nav-item"
         }
       >
-        <span className="bottom-nav-icon">◫</span>
+        <span className="bottom-nav-icon">
+          <Icon name="range" />
+        </span>
         シフト期間
       </NavLink>
 
@@ -33,7 +38,9 @@ function AdminBottomNav() {
           isActive ? "bottom-nav-item active" : "bottom-nav-item"
         }
       >
-        <span className="bottom-nav-icon">•••</span>
+        <span className="bottom-nav-icon">
+          <Icon name="more" />
+        </span>
         その他
       </NavLink>
     </nav>

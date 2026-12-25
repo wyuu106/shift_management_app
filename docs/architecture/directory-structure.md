@@ -203,8 +203,10 @@ Reactアプリケーションのエントリーポイント。
 
 | ファイル | 責務 |
 | --- | --- |
-| `Feedback.jsx` | 読み込み、空状態、エラー、通知、成功モーダル |
+| `Feedback.jsx` | 読み込み、空状態、読み込み失敗、通知、成功・確認・エラーのポップアップ |
 | `Modal.jsx` | モーダルの共通部品 |
+| `Icon.jsx` | 共通の線アイコン |
+| `BrushCheck.jsx` | 筆書き風のチェック |
 | `ConflictReload.jsx` | 保存が競合したときの再読み込みの案内 |
 | `PageHeader.jsx` | ページ見出しと右上アクション |
 | `BackButton.jsx` | 指定パスへ戻る共通ボタン |
@@ -237,6 +239,7 @@ Reactアプリケーションのエントリーポイント。
 - `api.js`: Axiosインスタンス、Bearer付与、JWT有効性確認、401処理、セッション削除
 - `date.js`: API日付キーと日本語表示の変換
 - `error.js`: Axiosエラーから表示用メッセージを取得
+- `share.js`: スタッフへの案内文の共有・コピー
 
 ### `frontend/tests/`
 

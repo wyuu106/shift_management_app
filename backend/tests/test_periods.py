@@ -152,6 +152,21 @@ class PeriodTests(DatabaseTestCase):
             create_shift_period(invalid, self.db)
         self.assertEqual(error.exception.status_code, 400)
 
+    def test_deadline_is_optional_and_not_after_start(self):
+        with self.assertRaises(HTTPException) as error:
+            create_shift_period(self.payload(
+                "2026-11-01", "2026-11-15", deadline=date(2026, 11, 2),
+            ), self.db)
+        self.assertEqual(error.exception.status_code, 400)
+        self.assertEqual(get_shift_periods(self.db), [])
+        for start, end, deadline in [
+            ("2026-11-01", "2026-11-15", None),
+            ("2026-12-01", "2026-12-15", date(2026, 11, 20)),
+            ("2027-01-01", "2027-01-15", date(2027, 1, 1)),
+        ]:
+            create_shift_period(self.payload(start, end, deadline=deadline), self.db)
+            self.assertEqual(get_shift_periods(self.db)[0].deadline, deadline)
+
     def test_selected_shift_writes_leave_other_period_untouched(self):
         first = self.add_period("2026-11-01", "2026-11-15")
         second = self.add_period("2026-12-01", "2026-12-15")
@@ -247,9 +262,22 @@ class PeriodTests(DatabaseTestCase):
             self.assertEqual(response.status_code, 200)
             period_id = response.json()["id"]
             self.assertEqual(len(client.get("/periods").json()), 1)
+            self.assertIsNone(response.json()["deadline"])
             conflict = client.put("/period", json=payload)
             self.assertEqual(conflict.status_code, 409)
             self.assertEqual(conflict.json()["detail"]["periods"][0]["id"], period_id)
+            self.assertIsNone(conflict.json()["detail"]["periods"][0]["deadline"])
+            replaced = {**payload, "deadline": "2026-11-01", "overwrite_period_ids": [period_id]}
+            self.assertEqual(client.put("/period", json=replaced).status_code, 200)
+            self.assertEqual(client.get("/periods").json()[0]["deadline"], "2026-11-01")
+            self.assertEqual(
+                client.get("/period", params={"latest": True}).json()["deadline"], "2026-11-01",
+            )
+            late = {**payload, "deadline": "2026-11-02"}
+            self.assertEqual(client.put("/period", json=late).status_code, 400)
+            conflict = client.put("/period", json=payload)
+            self.assertEqual(conflict.json()["detail"]["periods"][0]["deadline"], "2026-11-01")
+            period_id = client.get("/periods").json()[0]["id"]
             self.assertEqual(client.get("/shifts", params={"period_id": period_id}).status_code, 200)
             self.assertEqual(client.get("/period", params={"period_id": 999}).status_code, 404)
             self.assertEqual(client.get("/period", params={"period_id": "invalid"}).status_code, 422)

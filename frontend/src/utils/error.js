@@ -16,3 +16,11 @@ export const getErrorMessage = (error) => {
 
   return "エラーが発生しました";
 };
+
+// 通信やサーバー側の失敗だけ次の行動を案内する。入力側の理由(4xx)には付けない
+export const getRetryHint = (error, action) => {
+  if (error?.response) {
+    return error.response.status >= 500 ? `時間をおいて、${action}` : "";
+  }
+  return error?.request ? `電波を確認して、${action}` : "";
+};

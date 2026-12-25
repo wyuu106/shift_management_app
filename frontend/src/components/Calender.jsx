@@ -25,7 +25,6 @@ function Calender({
   onDateSelect,
   selectedDate = "",
   dateActionLabel = "シフト詳細を確認",
-  periodControl,
 }) {
   const calendarData = useMemo(() => {
     if (!period) return null;
@@ -48,38 +47,8 @@ function Calender({
 
   return (
     <section className="shift-calendar" aria-label="シフトカレンダー">
-      <header className="shift-calendar__header">
-        <div>
-          {periodControl || <h2>{period.name || "シフトカレンダー"}</h2>}
-        </div>
-        <p className="shift-calendar__period">
-          {format(periodStart, "M月d日", { locale: ja })}
-          <span>〜</span>
-          {format(periodEnd, "M月d日", { locale: ja })}
-        </p>
-      </header>
-
-      <div className="shift-calendar__legend" aria-label="表示の説明">
-        <span>
-          <i className="legend-dot legend-dot--shift" />
-          シフトあり
-        </span>
-        <span>
-          <i className="legend-dot legend-dot--closed" />
-          休業日
-        </span>
-        <span>
-          <i className="legend-dot legend-dot--understaffed" />
-          3人以下
-        </span>
-        <span>
-          <i className="legend-dot legend-dot--well-staffed" />
-          5人以上
-        </span>
-      </div>
-
       <div className="shift-calendar__months">
-        {months.map((month) => {
+        {months.map((month, monthIndex) => {
           const monthStart = startOfMonth(month);
           const monthEnd = endOfMonth(month);
           const visibleStart = isBefore(periodStart, monthStart)
@@ -96,7 +65,21 @@ function Calender({
 
           return (
             <article className="calendar-month" key={format(month, "yyyy-MM")}>
-              <h3>{format(month, "yyyy年 M月", { locale: ja })}</h3>
+              <div className="calendar-month__head">
+                <h2>{format(month, "yyyy年 M月", { locale: ja })}</h2>
+                {monthIndex === 0 && (
+                  <>
+                    <span>
+                      <i className="legend-box legend-box--understaffed" />
+                      3人以下
+                    </span>
+                    <span>
+                      <i className="legend-box legend-box--well-staffed" />
+                      5人以上
+                    </span>
+                  </>
+                )}
+              </div>
               <div
                 className="calendar-grid calendar-grid--weekdays"
                 aria-hidden="true"
@@ -140,7 +123,12 @@ function Calender({
 
                   const content = (
                     <>
-                      <time dateTime={key}>{format(date, "d")}</time>
+                      <span className="calendar-day__head">
+                        <time dateTime={key}>{format(date, "d")}</time>
+                        {isBusinessDay && members.length > 0 && (
+                          <small>{members.length}人</small>
+                        )}
+                      </span>
                       {!isBusinessDay ? (
                         <strong className="calendar-day__closed">休</strong>
                       ) : members.length > 0 ? (
@@ -175,7 +163,7 @@ function Calender({
                         className={classNames}
                         key={key}
                         onClick={() => onDateSelect(key)}
-                        aria-label={`${format(date, "M月d日", { locale: ja })}の${dateActionLabel}`}
+                        aria-label={`${format(date, "M月d日", { locale: ja })}の${dateActionLabel} ${members.length}人`}
                         aria-pressed={selectedDate === key}
                       >
                         {content}

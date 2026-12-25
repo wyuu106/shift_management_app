@@ -3,13 +3,15 @@ import { useCallback, useEffect, useState } from "react";
 import PageHeader from "../../components/PageHeader";
 import BackButton from "../../components/BackButton";
 import {
+  ConfirmDialog,
   Empty,
   ErrorMessage,
+  ErrorPopup,
   Loading,
   Notice,
 } from "../../components/Feedback";
 import { api } from "../../utils/api";
-import { getErrorMessage } from "../../utils/error";
+import { getErrorMessage, getRetryHint } from "../../utils/error";
 
 import "./admin.css";
 
@@ -19,6 +21,8 @@ function UserRequestsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [processingId, setProcessingId] = useState(null);
+  const [rejecting, setRejecting] = useState(null);
+  const [failure, setFailure] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -37,16 +41,9 @@ function UserRequestsPage() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  const processRequest = async (request, shouldApprove) => {
+  const processRequest = async (request, shouldApprove, opener) => {
     if (processingId !== null) return;
-    setError("");
-
-    if (
-      !shouldApprove &&
-      !window.confirm(`${request.name}さんの申請を却下しますか？`)
-    ) {
-      return;
-    }
+    setMessage("");
 
     try {
       setProcessingId(request.id);
@@ -63,7 +60,22 @@ function UserRequestsPage() {
         `${request.name}さんの申請を${shouldApprove ? "承認" : "却下"}しました`,
       );
     } catch (processError) {
-      setError(getErrorMessage(processError));
+      const reason = getErrorMessage(processError);
+      const reopen = "申請の一覧を開き直してください。";
+      let hint = getRetryHint(processError, reopen);
+      // 重複は未処理のまま残る。処理済みなどの場合は一覧で確認してもらう
+      if (!hint) {
+        hint = reason.includes("使われています")
+          ? "申請は未処理のまま残っています。"
+          : reopen;
+      }
+
+      setFailure({
+        title: `${request.name}さんの申請を${shouldApprove ? "承認" : "却下"}できませんでした`,
+        reason,
+        hint,
+        opener,
+      });
     } finally {
       setProcessingId(null);
     }
@@ -78,8 +90,6 @@ function UserRequestsPage() {
       />
 
       {message && <Notice>{message}</Notice>}
-
-      {error && status === "ready" && <Notice type="error">{error}</Notice>}
 
       {status === "loading" && <Loading />}
 
@@ -105,7 +115,9 @@ function UserRequestsPage() {
                 <div className="approval-card__actions">
                   <button
                     className="button button--secondary button--small"
-                    onClick={() => processRequest(request, false)}
+                    onClick={(event) =>
+                      setRejecting({ request, opener: event.currentTarget })
+                    }
                     disabled={processingId !== null}
                   >
                     却下
@@ -113,7 +125,9 @@ function UserRequestsPage() {
 
                   <button
                     className="button button--small"
-                    onClick={() => processRequest(request, true)}
+                    onClick={(event) =>
+                      processRequest(request, true, event.currentTarget)
+                    }
                     disabled={processingId !== null}
                   >
                     承認
@@ -123,6 +137,29 @@ function UserRequestsPage() {
             ))}
           </div>
         ))}
+
+      {rejecting && (
+        <ConfirmDialog
+          title={`${rejecting.request.name}さんの申請を却下しますか？`}
+          confirmLabel="却下する"
+          returnFocus={rejecting.opener}
+          onCancel={() => setRejecting(null)}
+          onConfirm={() => {
+            setRejecting(null);
+            processRequest(rejecting.request, false, rejecting.opener);
+          }}
+        />
+      )}
+
+      {failure && (
+        <ErrorPopup
+          title={failure.title}
+          reason={failure.reason}
+          note={failure.hint}
+          returnFocus={failure.opener}
+          onClose={() => setFailure(null)}
+        />
+      )}
     </div>
   );
 }
