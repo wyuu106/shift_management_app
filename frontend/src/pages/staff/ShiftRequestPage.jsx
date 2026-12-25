@@ -46,6 +46,7 @@ function ShiftRequestPage() {
   const load = useCallback(async () => {
     const requestId = ++loadRequest.current;
     setStatus("loading");
+    setSaving(false);
     setError("");
     setFailure(null);
     try {
@@ -130,6 +131,8 @@ function ShiftRequestPage() {
     setSaving(true);
     setMessage("");
     const opener = event.currentTarget;
+    // 保存中に別の期間へ移ったら、前の期間の結果は反映しない
+    const requestId = loadRequest.current;
     try {
       const payload = businessDates
         .filter((key) => requests[key]?.selected)
@@ -140,10 +143,12 @@ function ShiftRequestPage() {
       const res = await api.put("/shift/request", payload, {
         params: { period_id: period.id, expected_version: version },
       });
+      if (requestId !== loadRequest.current) return;
       setVersion(res.data.version);
       setHasUnsavedChanges(false);
       setMessage(res.data.message || "シフト希望を登録しました");
     } catch (err) {
+      if (requestId !== loadRequest.current) return;
       const conflicted = err.response?.status === 409;
       setConflict(conflicted);
       setFailure({
@@ -153,7 +158,7 @@ function ShiftRequestPage() {
         opener,
       });
     } finally {
-      setSaving(false);
+      if (requestId === loadRequest.current) setSaving(false);
     }
   };
 

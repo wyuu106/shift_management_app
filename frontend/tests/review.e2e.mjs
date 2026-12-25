@@ -384,3 +384,58 @@ test("離脱確認中に保存が成功したら確認を閉じて留まり、�
   assert.equal(await page.getByRole("alertdialog").count(), 0);
   assert.match(page.url(), /shift\/requests/);
 });
+
+test("保存中に別の期間へ移ったら、前の期間の結果を反映しない", async (t) => {
+  const cases = [
+    { role: "staff", path: "/staff/shift/requests", saveName: "希望を登録" },
+    { role: "admin", path: "/admin/shifts", saveName: "シフトを登録" },
+  ].flatMap((item) => [{ ...item, fail: false }, { ...item, fail: true }]);
+
+  for (const { role, path, saveName, fail } of cases) {
+    const oldSave = deferred();
+    const newSave = deferred();
+    const saves = [];
+    const page = await setup(t, role, { onSave: async (route, url) => {
+      const { period_id: id, expected_version: version } = Object.fromEntries(url.searchParams);
+      const count = saves.push(`${id}:${version}`);
+      if (count === 1) await oldSave.promise;
+      if (count === 2) await newSave.promise;
+      await route.fulfill(fail && count === 1
+        ? { status: 500, json: { detail: "失敗" } }
+        : { json: { message: "登録完了", version: count + 4 } });
+    } });
+    const save = page.getByRole("button", { name: saveName, exact: true });
+    const isSaving = () => page.locator("fieldset.edit-controls").evaluate((item) => item.disabled);
+
+    await page.goto(`${baseURL}${path}?period_id=1`);
+    await page.getByRole("combobox", { name: "シフト期間を選択" }).selectOption("2");
+    if (role === "staff") {
+      await page.getByRole("button", { name: /11月17日（火）$/ }).click();
+    } else {
+      await page.getByRole("button", { name: "11月16日のシフトを編集" }).click();
+      await page.getByPlaceholder("備考（時間帯など）").fill("編集内容");
+      await page.getByRole("button", { name: "この日の編集を完了" }).click();
+    }
+    await save.click();
+    await page.goBack();
+    await page.getByRole("button", { name: "破棄して移動" }).click();
+    await page.getByRole("button", { name: /11月1日/ }).first().waitFor();
+
+    // 移動先の保存中に、前の期間の結果が届く
+    const secondRequest = page.waitForRequest((request) => request.method() === "PUT");
+    await save.click();
+    await secondRequest;
+    const oldResponse = page.waitForResponse((response) => response.request().method() === "PUT");
+    oldSave.resolve();
+    await (await oldResponse).finished();
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.equal(await isSaving(), true);
+
+    newSave.resolve();
+    await page.getByRole("dialog", { name: "処理完了" }).getByRole("button", { name: "戻る" }).click();
+    await save.click();
+    await page.getByRole("dialog", { name: "処理完了" }).waitFor();
+    assert.deepEqual(saves, ["2:0", "1:0", "1:6"]);
+  }
+});

@@ -44,6 +44,7 @@ function AdminShifts() {
   const load = useCallback(async () => {
     const requestId = ++loadRequest.current;
     setStatus("loading");
+    setSaving(false);
     setError("");
     setFailure(null);
     try {
@@ -175,6 +176,8 @@ function AdminShifts() {
     setSaving(true);
     setMessage("");
     const opener = event.currentTarget;
+    // 保存中に別の期間へ移ったら、前の期間の結果は反映しない
+    const requestId = loadRequest.current;
     try {
       const payload = period.business_dates.map((date) => {
         const key = dateKey(date);
@@ -191,10 +194,12 @@ function AdminShifts() {
       const res = await api.put("/shift", payload, {
         params: { period_id: period.id, expected_version: period.shift_version },
       });
+      if (requestId !== loadRequest.current) return;
       setPeriod((current) => ({ ...current, shift_version: res.data.version }));
       setHasUnsavedChanges(false);
       setMessage(res.data.message || "シフトを登録しました");
     } catch (err) {
+      if (requestId !== loadRequest.current) return;
       const conflicted = err.response?.status === 409;
       setConflict(conflicted);
       setFailure({
@@ -204,7 +209,7 @@ function AdminShifts() {
         opener,
       });
     } finally {
-      setSaving(false);
+      if (requestId === loadRequest.current) setSaving(false);
     }
   };
 
