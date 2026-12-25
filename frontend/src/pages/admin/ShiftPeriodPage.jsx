@@ -16,7 +16,7 @@ import { dateKey, formatDate } from "../../utils/date";
 import { getErrorMessage } from "../../utils/error";
 import "./admin.css";
 
-const WEEKDAYS = ["月", "火", "水", "木", "金", "土", "日"];
+const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
 function ShiftPeriodPage() {
   const [form, setForm] = useState({ name: "", start: "", end: "" });
@@ -53,7 +53,7 @@ function ShiftPeriodPage() {
       return {
         key: dateKey(month),
         label: formatDate(month, "yyyy年 M月"),
-        leadingCells: (getDay(visibleStart) + 6) % 7,
+        leadingCells: getDay(visibleStart),
         dates: eachDayOfInterval({
           start: visibleStart,
           end: visibleEnd,

@@ -94,11 +94,11 @@
   font-weight: 700;
   text-align: center;
 }
-.business-date-weekdays span:nth-child(6) {
-  color: var(--saturday);
-}
-.business-date-weekdays span:nth-child(7) {
+.business-date-weekdays span:first-child {
   color: var(--danger);
+}
+.business-date-weekdays span:last-child {
+  color: var(--saturday);
 }
 .business-date-grid {
   row-gap: 6px;
