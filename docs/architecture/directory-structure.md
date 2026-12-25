@@ -239,6 +239,7 @@ Reactアプリケーションのエントリーポイント。
 - `api.js`: Axiosインスタンス、Bearer付与、JWT有効性確認、401処理、セッション削除
 - `date.js`: API日付キーと日本語表示の変換
 - `error.js`: Axiosエラーから表示用メッセージを取得
+- `share.js`: スタッフへの案内文の共有・コピー
 
 ### `frontend/tests/`
 

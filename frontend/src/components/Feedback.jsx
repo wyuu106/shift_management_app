@@ -1,5 +1,6 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 
+import { shareWithStaff } from "../utils/share";
 import BrushCheck from "./BrushCheck";
 import Modal from "./Modal";
 
@@ -47,7 +48,27 @@ export function Notice({ type = "success", children }) {
   );
 }
 
-export function SuccessPopup({ message, detail, onClose }) {
+function ShareButton({ text }) {
+  const [result, setResult] = useState("");
+
+  return (
+    <>
+      <button
+        type="button"
+        className="button popup__button"
+        onClick={async () => setResult(await shareWithStaff(text))}
+      >
+        共有する
+      </button>
+      <span className="popup__share-result" role="status">
+        {result}
+      </span>
+    </>
+  );
+}
+
+// shareText を渡すと「共有する」ボタンも並べる
+export function SuccessPopup({ message, detail, shareText, onClose }) {
   if (!message) return null;
 
   return (
@@ -61,14 +82,17 @@ export function SuccessPopup({ message, detail, onClose }) {
           <h2>{message}</h2>
           {detail && <p>{detail}</p>}
 
-          <button
-            type="button"
-            className="button popup__button"
-            onClick={onClose}
-            autoFocus
-          >
-            戻る
-          </button>
+          <div className={shareText ? "popup__actions" : undefined}>
+            <button
+              type="button"
+              className={`button popup__button ${shareText ? "button--secondary" : ""}`}
+              onClick={onClose}
+              autoFocus
+            >
+              戻る
+            </button>
+            {shareText && <ShareButton text={shareText} />}
+          </div>
         </div>
       </div>
     </Modal>
